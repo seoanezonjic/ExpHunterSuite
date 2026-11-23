@@ -28,7 +28,7 @@ option_list <- list(
             help = "Directory containing processed single-cell counts and metadata."),
   optparse::make_option("--target_genes", type = "character", default = "",
             help = "Path to target genes table, or comma-separated list of target genes."),
-  optparse::make_option("--verbose", type = "character", default = "FALSE",
+  optparse::make_option("--verbose", type = "character", default = FALSE, action = "store_true",
             help = "Verbosity of base Seurat and harmony function calls."),
   optparse::make_option("--cpu", type = "integer", default = 1,
             help = "Provided CPUs.")

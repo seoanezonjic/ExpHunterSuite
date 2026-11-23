@@ -3,6 +3,8 @@
 #' @author Fernando Moreno Jabato <jabato(at)uma(dot)es>
 #' @importFrom naivebayes naive_bayes
 
+# @alvaro this script seems to be used nowhere, if we can confirm it we should delete this file
+
 #############################################
 ### CONFIGURE 
 #############################################
@@ -29,10 +31,10 @@ option_list <- list(
     help=paste0("[OPTIONAL] Test dataset. If include 'Prediction' column stats",
                 " will be calculated")),
   optparse::make_option(c("-s", "--save_session"), type = "logical",
-    default = FALSE, 
+    default = FALSE, action = "store_true",
     help = "Flag to activa SAVE SESSION mode"),
   optparse::make_option(c("-v", "--verbose"), type = "logical",
-    default = FALSE, 
+    default = FALSE, action = "store_true",
     help = "Activate verbose mode"),
   optparse::make_option(c("-o", "--outfile"), type="character",
     help=paste0("Output file basenames"))
