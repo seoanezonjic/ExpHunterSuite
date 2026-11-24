@@ -16,7 +16,7 @@ option_list <- list(
             help = "Avg log2fc cutoff for significant DEGs."),
   optparse::make_option("--min_cell_proportion", type = "numeric", default = 0.1,
             help = "Min percentage of cells expressing DEG in each group."),
-  optparse::make_option("--simple_DEG_pct", type = "character", default = "FALSE",
+  optparse::make_option("--simple_DEG_pct", type = "logical", default = FALSE, action = "store_true",
             help = "Disable override of Seurat's default handling of min.pct argument (passed as min_cell_proportion in this script)."), 
   optparse::make_option("--top_N", type = "numeric", default = 10,
             help = "Top N DEGs to represent in certain plots"),
