@@ -124,7 +124,7 @@ parse_string_command <- function(cmd, mode) {
         callback = generate_callback("fun_remote_mode")),
       make_option("--clean_parentals", type = "logical",
         callback = generate_callback("clean_parentals")),
-      make_option(c("-P", "--pthreshold"), type = "logical",
+      make_option(c("-P", "--pthreshold"), type = "double",
         callback = generate_callback("pthreshold")),
       make_option(c("-Q", "--qthreshold"), type = "double",
         callback = generate_callback("qthreshold")),
@@ -157,7 +157,11 @@ generate_command <- function(variables) {
     split_var <- unlist(strsplit(variable, " "))
     if(length(split_var) < 2 | split_var[2] == "FALSE") next
     if(is.null(split_var[2])) split_var[2] <- ""
-    option <- paste(split_var, collapse = " ")
+    if(split_var[2] == "TRUE"){
+      option <- split_var[1]
+    } else {
+      option <- paste(split_var, collapse = " ")
+    }
     command <- paste(command, option, sep = " ")
   }
   return(command)
