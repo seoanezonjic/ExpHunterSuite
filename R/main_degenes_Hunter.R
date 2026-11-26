@@ -569,11 +569,11 @@ select_variable_genes_vst <- function(raw_counts, q_thr = 0.05) {
 
 #' @importFrom stats quantile formula
 #' @importFrom DESeq2 DESeqDataSetFromMatrix DESeq counts
-get_gene_variance <- function(count_matrix, target, type_of_normalization){
+get_gene_variance <- function(count_matrix, target, type_of_normalization = "DESeq2"){
   dds <- DESeq2::DESeqDataSetFromMatrix(countData = count_matrix,
                            colData = target, design = stats::formula("~ treat"))
   dds <- DESeq2::DESeq(dds)
-  if (type_of_normalization == "usual") {
+  if (type_of_normalization == "DESeq2") {
     normalized_counts <- DESeq2::counts(
       dds,
       normalized = TRUE
@@ -592,7 +592,7 @@ get_gene_variance <- function(count_matrix, target, type_of_normalization){
     normalized_counts <- SummarizedExperiment::assay(rld)
   } else {
     stop(
-      "`type_of_normalization` must be NULL, 'vst' o 'rlog'."
+      "`type_of_normalization` must be 'DESeq2' (default), 'vst' or 'rlog'."
     )
   }
   variances <- matrixStats::rowVars(normalized_counts)
