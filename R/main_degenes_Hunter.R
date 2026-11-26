@@ -192,7 +192,7 @@ main_degenes_Hunter <- function(
 
     #computing PCA for all_genes
 
-    full_pca <- compute_pca(pca_data = default_norm$default,
+    full_pca <- compute_pca(expression_data = default_norm$default,
                             target = target,
                             string_factors = string_factors, 
                             numeric_factors = numeric_factors,
@@ -274,7 +274,7 @@ main_degenes_Hunter <- function(
       if (length(prevalent_degs) > 2) {
         pca_deg_data <- default_norm$default
         pca_deg_data <- pca_deg_data[rownames(pca_deg_data) %in% prevalent_degs,]
-        DEG_pca <- compute_pca(pca_data = pca_deg_data,
+        DEG_pca <- compute_pca(expression_data = pca_deg_data,
                               target = target,
                               string_factors = string_factors, 
                               numeric_factors = numeric_factors,

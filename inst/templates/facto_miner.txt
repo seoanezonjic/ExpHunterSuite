@@ -262,7 +262,7 @@ if (!is.null(plotter$hash_vars$dim_data_merged)){
 if(!is.null(plotter$hash_vars$mode)) { # There are many incoherences between MFA output and degenes PCA output. This block patches it, but this needs to be harmonised.
 	plotter$hash_vars$an_type <- plotter$hash_vars$multivar_type
 	plotter$hash_vars$an_name <- "degenes_PCA"
-	plotter$hash_vars$degenes_PCA$norm_pca_data <- plotter$hash_vars$PCA_res[[plotter$hash_vars$mode]]$norm_pca_data
+	plotter$hash_vars$degenes_PCA$norm_expression_data <- plotter$hash_vars$PCA_res[[plotter$hash_vars$mode]]$norm_expression_data
 	plotter$hash_vars$degenes_PCA$res.hcpc <- plotter$hash_vars$PCA_res[[plotter$hash_vars$mode]]$res.hcpc
 }
 
@@ -573,7 +573,7 @@ end.rcode-->
 	cat(plotter$create_title(title, paste0(plotter$hash_vars$an_name, "_heatmap"), hlevel = plotter$hash_vars$last_title + 2))
 	cat("This heatmaps represents the value for each category of ", block_name, "and each sample<br>")
 	if(plotter$hash_vars$an_type == "pca") {
-		id <- "norm_pca_data"
+		id <- "norm_expression_data"
 		MaxX <- NULL
 	} else if(plotter$hash_vars$an_type == "mca") {
 		id <- "raw_mca_data"
@@ -612,7 +612,7 @@ end.rcode-->
 		hlevel = plotter$hash_vars$last_title + 2))
 	for(layer in pca_layers) {
 		name <- plotter$hash_vars$act_groups[layer]
-		data <- plotter$hash_vars[[name]]$norm_pca_data
+		data <- plotter$hash_vars[[name]]$norm_expression_data
 		supp_factors <- c(plotter$hash_vars$string_factors, plotter$hash_vars$numeric_factors)
 		supp_dims <- paste0("dims_", supp_factors)
 		dim_overlays <- vector(mode = "list", length = length(supp_dims))

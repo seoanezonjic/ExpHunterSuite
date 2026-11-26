@@ -58,7 +58,7 @@ get_PCA_dimensions <- function(pca_obj, min_dimensions = 2, time = "10000L",
 }
 
 #' @importFrom FactoMineR PCA dimdesc HCPC
-compute_pca <- function(pca_data, 
+compute_pca <- function(expression_data, 
             target = NULL, 
             string_factors = NULL, 
             numeric_factors = NULL, 
@@ -71,28 +71,28 @@ compute_pca <- function(pca_data,
             time = "10000L", parallel = FALSE) {
   
   if (transpose) 
-    pca_data <- as.data.frame(t(pca_data))
+    expression_data <- as.data.frame(t(expression_data))
    
   if (!is.null(target)) {
     rownames(target) <- as.character(target$sample)
 
     if (!is.null(numeric_factors)){
-      pca_data <- merge_factors(pca_data, target, numeric_factors)
+      expression_data <- merge_factors(expression_data, target, numeric_factors)
 
     }
 
     if (!is.null(string_factors)) {
-      pca_data <- merge_factors(pca_data, target, string_factors)
+      expression_data <- merge_factors(expression_data, target, string_factors)
     }
   }
-  raw_pca_data <- pca_data[!rownames(pca_data) %in% add_samples,
-                           !colnames(pca_data) %in% c(numeric_factors,
+  raw_expression_data <- expression_data[!rownames(expression_data) %in% add_samples,
+                           !colnames(expression_data) %in% c(numeric_factors,
                             string_factors), drop = FALSE]
-  norm_pca_data <- data.frame(apply(raw_pca_data, 2, function(row) { 
+  norm_expression_data <- data.frame(apply(raw_expression_data, 2, function(row) { 
                         return(row / max(row, na.rm = TRUE))
                         })) # Normalise data for HCPC heatmap only
 
-  std_pca <- FactoMineR::PCA(raw_pca_data, scale.unit=TRUE, 
+  std_pca <- FactoMineR::PCA(raw_expression_data, scale.unit=TRUE, 
                   graph = FALSE)
   if(isTRUE(force_ndims > 0)) {
     dim_to_keep <- force_ndims
@@ -103,12 +103,12 @@ compute_pca <- function(pca_data,
   }
   
   if (!is.null(add_samples)) {
-    add_samples_idx <- match(add_samples, rownames(pca_data))
+    add_samples_idx <- match(add_samples, rownames(expression_data))
   } else {
     add_samples_idx <- NULL
   }
 
-  pca_res <- FactoMineR::PCA(pca_data, ncp = dim_to_keep, 
+  pca_res <- FactoMineR::PCA(expression_data, ncp = dim_to_keep, 
                     scale.unit=scale.unit, 
                     graph = FALSE,
                     quanti.sup = numeric_factors, 
@@ -124,7 +124,7 @@ compute_pca <- function(pca_data,
               dim_data = dim_data,
               dim_data_merged = dim_data_merged,
               res.hcpc = res.hcpc,
-              norm_pca_data = norm_pca_data
+              norm_expression_data = norm_expression_data
               ))
 }
 
@@ -384,7 +384,7 @@ perform_individual_analysis <- function(
   analysis_type <- ifelse(table_data[2] %in% c("s","c"),"pca", "mca")
   
   if (analysis_type == "pca") {
-      pca_res <- compute_pca(pca_data = input_file,
+      pca_res <- compute_pca(expression_data = input_file,
                              transpose = FALSE,
                              string_factors = string_factors, 
                              numeric_factors = numeric_factors,
