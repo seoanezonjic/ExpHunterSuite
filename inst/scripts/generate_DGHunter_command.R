@@ -25,10 +25,15 @@ parse_env_variables <- function(variables) {
   return(as.list(var_flag_value))
 }
 
-fix_option <- function(option) {
-  split_option <- unlist(strsplit(option, " "))
-  res <- list(paste(split_option[-1], collapse = " "))
-  names(res) <- split_option[1]
+fix_option <- function(option, option_name) {
+  if(is.logical(option)) {
+    res <- list(paste0("--", option_name, " ", option))
+    names(res) <- option_name
+  } else {
+    split_option <- unlist(strsplit(option, " "))
+    res <- list(paste(split_option[-1], collapse = " "))
+    names(res) <- split_option[1]
+  }
   return(res)
 }
 
@@ -79,8 +84,8 @@ parse_string_command <- function(cmd, mode) {
         callback = generate_callback("WGCNA_detectcutHeight")),
       make_option("--WGCNA_mergecutHeight", type = "integer",
         callback = generate_callback("WGCNA_mergecutHeight")),
-      make_option(c("-w", "--WGCNA_all"), type = "logical",
-        callback = generate_callback("WGCNA_ALL")),
+      make_option(c("-w", "--WGCNA_all"), type = "logical", action = "store_true",
+        callback = NULL),
       make_option("--WGCNA_blockwiseNetworkType", type = "character",
         callback = generate_callback("WGCNA_blockwiseNetworkType")),
       make_option("--WGCNA_blockwiseTOMType", type = "character",
@@ -122,8 +127,8 @@ parse_string_command <- function(cmd, mode) {
         callback = generate_callback("fun_an_performance")),
       make_option(c("-r", "--remote"), type = "character",
         callback = generate_callback("fun_remote_mode")),
-      make_option("--clean_parentals", type = "logical",
-        callback = generate_callback("clean_parentals")),
+      make_option("--clean_parentals", type = "logical", action = "store_true",
+        callback = NULL),
       make_option(c("-P", "--pthreshold"), type = "double",
         callback = generate_callback("pthreshold")),
       make_option(c("-Q", "--qthreshold"), type = "double",
@@ -142,7 +147,7 @@ parse_string_command <- function(cmd, mode) {
     # fixed_options <- fix_option(opt[[1]])
     fixed_opt <- list()
     for(i in seq(1, length(opt) - 1)) {
-      new_element <- fix_option(opt[[i]])
+      new_element <- fix_option(opt[[i]], names(opt)[i])
       fixed_opt[i] <- new_element
       names(fixed_opt)[i] <- names(new_element)
     }
