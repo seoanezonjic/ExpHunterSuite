@@ -98,7 +98,7 @@ if (!is.null(opt$supp_desc)){
   merged_supp_tables <- merge_all_df(unlist(supp_tables, recursive = FALSE))
   merged_supp_tables$sample <- rownames(merged_supp_tables)
 }
-pca_res <- lapply(act_des, perform_individual_analysis,
+list_multi_res <- lapply(act_des, perform_individual_analysis,
                           all_files = input_tables,
                           numeric_factors = numeric_factors,
                           string_factors = string_factors,
@@ -107,32 +107,32 @@ pca_res <- lapply(act_des, perform_individual_analysis,
                           n_clusters = opt$n_clusters, time = opt$time,
                           parallel = opt$parallel, force_ndims = opt$force_ndims)
 
-pca_res$ind_analysis <- names(pca_res)
+list_multi_res$ind_analysis <- names(list_multi_res)
 
 if(length(act_des) > 1 & !opt$do_not_integrate) {
-  pca_res$mfa <- compute_mfa(act_des,supp_desc,input_tables, 
+  list_multi_res$mfa <- compute_mfa(act_des,supp_desc,input_tables, 
                           hcpc_consol = opt$hcpc_consol,
                           n_clusters = opt$n_clusters, time = opt$time,
                           parallel = opt$parallel, force_ndims = opt$force_ndims)
 }
 
 pca_output <- file.path(opt$output_files, "PCA_results")
-pca_res$target <- merged_supp_tables
-pca_res$act_groups <- colnames(act_des)
-pca_res$numeric_factors <- numeric_factors
-pca_res$string_factors <- string_factors
+list_multi_res$target <- merged_supp_tables
+list_multi_res$act_groups <- colnames(act_des)
+list_multi_res$numeric_factors <- numeric_factors
+list_multi_res$string_factors <- string_factors
 dir.create(pca_output)
-save(pca_res,act_des, file = file.path(pca_output, "multivar_tmp.rdata"))
-for(ind_an in pca_res$ind_analysis){
-  write_general_pca(pca_res[[ind_an]], pca_output, tag = paste0(ind_an, "_"))
+save(list_multi_res,act_des, file = file.path(pca_output, "multivar_tmp.rdata"))
+for(ind_an in list_multi_res$ind_analysis){
+  write_general_pca(list_multi_res[[ind_an]], pca_output, tag = paste0(ind_an, "_"))
 }
 
-if (!is.null(pca_res$mfa)) {
-  mfa_res <-pca_res$mfa
-  mfa_res$pca_data <- mfa_res$pca_data$global.pca 
-  write_general_pca(mfa_res, pca_output, tag = "mfa_")
+if (!is.null(list_multi_res$mfa)) {
+  list_multi_res_mfa <-list_multi_res$mfa
+  list_multi_res_mfa$facto_multi_res <- list_multi_res_mfa$facto_multi_res$global.pca 
+  write_general_pca(list_multi_res_mfa, pca_output, tag = "mfa_")
 }
 
-names(pca_res$act_groups) <- ifelse(act_des["type",] == "n", "mca","pca")
-render_multivar_report(multivar_res = pca_res, output_files = opt$output_files, opt = opt,
+names(list_multi_res$act_groups) <- ifelse(act_des["type",] == "n", "mca","pca")
+render_multivar_report(multivar_res = list_multi_res, output_files = opt$output_files, opt = opt,
                     template_folder = template_folder,  string_factors = string_factors, numeric_factors = numeric_factors)

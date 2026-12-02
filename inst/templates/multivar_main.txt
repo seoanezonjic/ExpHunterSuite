@@ -29,11 +29,11 @@ cat(plotter$create_title("<b> INDIVIDUAL SOURCE ANALYSIS (mfa)</b>", "ind_analys
 for(i_multivar in seq(plotter$hash_vars$act_groups)){
     an_name <- plotter$hash_vars$act_groups[i_multivar]
     an_type <- names(plotter$hash_vars$act_groups[i_multivar])
-    plotter$hash_vars$pca_data <- plotter$hash_vars[[an_name]]$pca_data    
+    plotter$hash_vars$facto_multi_res <- plotter$hash_vars[[an_name]]$facto_multi_res    
     plotter$hash_vars$dim_to_keep <- plotter$hash_vars[[an_name]]$dim_to_keep
     plotter$hash_vars$dim_data <- plotter$hash_vars[[an_name]]$dim_data
     plotter$hash_vars$dim_data_merged <- plotter$hash_vars[[an_name]]$dim_data_merged
-    plotter$hash_vars$res.hcpc <- plotter$hash_vars[[an_name]]$res.hcpc
+    plotter$hash_vars$facto_hcpc <- plotter$hash_vars[[an_name]]$facto_hcpc
     plotter$hash_vars$an_name <- an_name
     plotter$hash_vars$an_type <- an_type
     title <- paste0("<b>", an_name," (", an_type, ")</b>")
@@ -51,11 +51,11 @@ end.rcode-->
 
 <!--begin.rcode eval = !individual_report & !is.null(plotter$hash_vars$mfa)
     plotter$hash_vars$last_title <- 2
-    plotter$hash_vars$pca_data <- plotter$hash_vars$mfa$pca_data
+    plotter$hash_vars$facto_multi_res <- plotter$hash_vars$mfa$facto_multi_res
     plotter$hash_vars$dim_to_keep <- plotter$hash_vars$mfa$dim_to_keep
     plotter$hash_vars$dim_data <- plotter$hash_vars$mfa$dim_data
     plotter$hash_vars$dim_data_merged <- plotter$hash_vars$mfa$dim_data_merged
-    plotter$hash_vars$res.hcpc <- plotter$hash_vars$mfa$res.hcpc
+    plotter$hash_vars$facto_hcpc <- plotter$hash_vars$mfa$facto_hcpc
     plotter$hash_vars$multivar_type <- "mfa"
     plotter$hash_vars$an_name <- plotter$hash_vars$an_type <- "mfa"
 

@@ -42,8 +42,8 @@ cat("<h3> <strong>Functional enrichments of PCs using all genes</strong></h3>")
 if (!is.null(func_results$pca_data$all_genes)){
 		last_dim <- 1
 		while (last_dim < func_results$pca_data$all_genes$dim_to_keep){
-			plotter$hash_vars$pca_data <- func_results$pca_data$all_genes$pca_data
-			cat(plotter$static_plot_main(id = "pca_data", header = NULL, row_names = NULL,
+			plotter$hash_vars$facto_multi_res <- func_results$pca_data$all_genes$facto_multi_res
+			cat(plotter$static_plot_main(id = "facto_multi_res", header = NULL, row_names = NULL,
 				resizable = TRUE, plotting_function = facto_plot, custom_format = TRUE, plot_type = "plot"))
 			last_dim <- last_dim + 2
 		} 
@@ -51,10 +51,10 @@ if (!is.null(func_results$pca_data$all_genes)){
 		cat("<br> This table shows the enrichment FDR of Gene ontology terms in gene contibution to PCs<br>")
 		print_go_tables(plotter$hash_vars$pca_enr_all)
 		cat("<h3> <strong>Functional enrichments of HCPC clusters using all genes</strong>")
-		plotter$hash_vars$res.hcpc <- func_results$pca_data$all_genes$res.hcpc
-		cat(plotter$static_plot_main(id = "res.hcpc", header = NULL, row_names = NULL,
+		plotter$hash_vars$facto_hcpc <- func_results$pca_data$all_genes$facto_hcpc
+		cat(plotter$static_plot_main(id = "facto_hcpc", header = NULL, row_names = NULL,
 			resizable = TRUE, plotting_function = hcpc_tree, custom_format = TRUE, plot_type = "autoplot"))
-		cat(plotter$static_plot_main(id = "res.hcpc", header = NULL, row_names = NULL,
+		cat(plotter$static_plot_main(id = "facto_hcpc", header = NULL, row_names = NULL,
 			resizable = TRUE, plotting_function = hcpc_map, custom_format = TRUE, plot_type = "autoplot"))
 		cat("<br> This table shows the enrichment FDR of Gene ontology terms in gene contibution to HCPC clusters<br>")
 		print_go_tables(plotter$hash_vars$pca_cl_all)
@@ -69,8 +69,8 @@ if (!is.null(func_results$pca_data$DEGs)){
 
 	last_dim <- 1
 	while (last_dim < func_results$pca_data$DEGs$dim_to_keep){
-		plotter$hash_vars$pca_data <- func_results$pca_data$DEG$pca_data
-		cat(plotter$static_plot_main(id = "pca_data", header = NULL, row_names = NULL,
+		plotter$hash_vars$facto_multi_res <- func_results$pca_data$DEG$facto_multi_res
+		cat(plotter$static_plot_main(id = "facto_multi_res", header = NULL, row_names = NULL,
 			resizable = TRUE, plotting_function = facto_plot, custom_format = TRUE, plot_type = "plot"))
 		last_dim <- last_dim + 2
 	} 
@@ -79,10 +79,10 @@ if (!is.null(func_results$pca_data$DEGs)){
 	print_go_tables(plotter$hash_vars$pca_enr_degs)
 
 	cat("<h3> <strong>Functional enrichments of HCPC clusters using only DEGs</strong></h3>")
-	plotter$hash_vars$res.hcpc <- func_results$pca_data$DEGs$res.hcpc
-		cat(plotter$static_plot_main(id = "res.hcpc", header = NULL, row_names = NULL,
+	plotter$hash_vars$facto_hcpc <- func_results$pca_data$DEGs$facto_hcpc
+		cat(plotter$static_plot_main(id = "facto_hcpc", header = NULL, row_names = NULL,
 			resizable = TRUE, plotting_function = hcpc_tree, custom_format = TRUE, plot_type = "autoplot"))
-		cat(plotter$static_plot_main(id = "res.hcpc", header = NULL, row_names = NULL,
+		cat(plotter$static_plot_main(id = "facto_hcpc", header = NULL, row_names = NULL,
 			resizable = TRUE, plotting_function = hcpc_map, custom_format = TRUE, plot_type = "autoplot"))
 	cat("<br> This table shows the enrichment FDR of Gene ontology terms in gene contibution to HCPC clusters<br>")
 	print_go_tables(plotter$hash_vars$pca_cl_degs)

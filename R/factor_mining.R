@@ -57,8 +57,8 @@ get_PCA_dimensions <- function(pca_obj, min_dimensions = 2, time = "10000L",
   return(keep_dimensions)
 }
 
-#' @importFrom FactoMineR PCA dimdesc HCPC
-compute_pca <- function(expression_data, 
+#' @importFrom FactoMineR PCA FactoMineR MCA dimdesc HCPC
+compute_dim_reduction <- function(expression_data, 
             target = NULL, 
             string_factors = NULL, 
             numeric_factors = NULL, 
@@ -68,7 +68,8 @@ compute_pca <- function(expression_data,
             scale.unit = TRUE,
             hcpc_consol = TRUE, force_ndims = 0,
             n_clusters = -1, min_clusters = 3, 
-            time = "10000L", parallel = FALSE) {
+            time = "10000L", parallel = FALSE,
+            dim_method = "PCA") {
   
   if (transpose) 
     expression_data <- as.data.frame(t(expression_data))
@@ -78,27 +79,34 @@ compute_pca <- function(expression_data,
 
     if (!is.null(numeric_factors)){
       expression_data <- merge_factors(expression_data, target, numeric_factors)
-
     }
 
     if (!is.null(string_factors)) {
       expression_data <- merge_factors(expression_data, target, string_factors)
     }
-  }
-  raw_expression_data <- expression_data[!rownames(expression_data) %in% add_samples,
+    raw_expression_data <- expression_data[!rownames(expression_data) %in% add_samples,
                            !colnames(expression_data) %in% c(numeric_factors,
                             string_factors), drop = FALSE]
-  norm_expression_data <- data.frame(apply(raw_expression_data, 2, function(row) { 
+  } else {
+    raw_expression_data <- expression_data
+  }
+
+  if (toupper(dim_method) == "PCA") {
+    norm_expression_data <- data.frame(apply(raw_expression_data, 2, function(row) { 
                         return(row / max(row, na.rm = TRUE))
                         })) # Normalise data for HCPC heatmap only
-
-  std_pca <- FactoMineR::PCA(raw_expression_data, scale.unit=TRUE, 
+    facto_std <- FactoMineR::PCA(raw_expression_data, scale.unit=TRUE, 
                   graph = FALSE)
+  } else if (toupper(dim_method) == "MCA") {
+    facto_std <- FactoMineR::MCA(raw_expression_data, graph = FALSE)                                                     
+    # @NOTE: THIS SEEMS TO BE ONE OF THE SLOWEST STEPS BY FAR (MUCH FASTER IN PCA)
+  }
+
   if(isTRUE(force_ndims > 0)) {
     dim_to_keep <- force_ndims
   } else {
-    message("Calculating significant dimensions for PCA data")
-    dim_to_keep <- get_PCA_dimensions(std_pca, min_dimensions = min_dimensions,
+    message("Calculating significant dimensions for ", dim_method, " data")
+    dim_to_keep <- get_PCA_dimensions(facto_std, min_dimensions = min_dimensions,
                                     time = time, parallel = parallel)
   }
   
@@ -108,92 +116,33 @@ compute_pca <- function(expression_data,
     add_samples_idx <- NULL
   }
 
-  pca_res <- FactoMineR::PCA(expression_data, ncp = dim_to_keep, 
+  if (toupper(dim_method) == "PCA") {
+    facto_multi_res <- FactoMineR::PCA(expression_data, ncp = dim_to_keep, 
                     scale.unit=scale.unit, 
                     graph = FALSE,
                     quanti.sup = numeric_factors, 
-                    quali.sup=string_factors,
+                    quali.sup = string_factors,
                     ind.sup = add_samples_idx)
-  dim_data <- FactoMineR::dimdesc(pca_res, axes=seq(1, dim_to_keep), proba = 1)
-  dim_data_merged <- merge_dim_tables(dim_data)
-
-  res.hcpc <- FactoMineR::HCPC(pca_res, graph = FALSE, consol = hcpc_consol, nb.clust = n_clusters, min = min_clusters) 
-  
-  return(list(pca_data = pca_res,
-              dim_to_keep = dim_to_keep,
-              dim_data = dim_data,
-              dim_data_merged = dim_data_merged,
-              res.hcpc = res.hcpc,
-              norm_expression_data = norm_expression_data
-              ))
-}
-
-
-#' @importFrom FactoMineR MCA dimdesc HCPC
-compute_mca <- function(mca_data, 
-            target = NULL, 
-            string_factors = NULL, 
-            numeric_factors = NULL, 
-            transpose = TRUE,
-            add_samples = NULL,
-            min_dimensions = 2,
-            hcpc_consol = TRUE, force_ndims = 0,
-            n_clusters = -1, time = "10000L", parallel = FALSE) {
-
-  if (transpose) 
-    mca_data <- as.data.frame(t(mca_data))
-   
-  if (!is.null(target)) {
-    rownames(target) <- as.character(target$sample)
-
-    if (!is.null(numeric_factors)){
-      mca_data <- merge_factors(mca_data, target, numeric_factors)
-
-    }
-
-    if (!is.null(string_factors)) {
-      mca_data <- merge_factors(mca_data, target, string_factors)
-    }
-    raw_mca_data <- mca_data[!rownames(mca_data) %in% add_samples,
-               ! colnames(mca_data) %in% c(numeric_factors, string_factors),
-               drop = FALSE]
-  } else {
-    raw_mca_data <- mca_data
-  }
-  
-  std_mca <- FactoMineR::MCA(raw_mca_data, graph = FALSE)                                                     
-  # @NOTE: THIS SEEMS TO BE ONE OF THE SLOWEST STEPS BY FAR (MUCH FASTER IN PCA)
-  if(isTRUE(force_ndims > 0)) {
-    dim_to_keep <- force_ndims
-  } else {
-    message("Calculating significant dimensions for MCA data")
-    dim_to_keep <- get_PCA_dimensions(std_mca, min_dimensions = min_dimensions,
-                                    time = time, parallel = parallel)
-  } 
-  
-  add_samples_idx <- NULL
-  if (!is.null(add_samples)) {
-    add_samples_idx <- match(add_samples, rownames(mca_data))
-  }
-
-  mca_res <- FactoMineR::MCA(mca_data, ncp = dim_to_keep, 
+    extra_data <- list(norm_expression_data = norm_expression_data)
+  } else if (toupper(dim_method) == "MCA") {
+    facto_multi_res <- FactoMineR::MCA(expression_data, ncp = dim_to_keep, 
                     graph = FALSE,
                     quanti.sup = numeric_factors, 
-                    quali.sup=string_factors,
-                    ind.sup = add_samples_idx)  
-  dim_data <- NULL
-  if(!is.null(target)){
-      dim_data <- FactoMineR::dimdesc(res = mca_res, axes = seq(1, dim_to_keep), proba = 1)
+                    quali.sup = string_factors,
+                    ind.sup = add_samples_idx)
+    extra_data <- list(raw_mca_data = raw_expression_data)
   }
-  dim_data_merged <- merge_dim_tables(dim_data)
-  res.hcpc <- FactoMineR::HCPC(mca_res, graph = FALSE, consol = hcpc_consol, nb.clust = n_clusters)
 
-  return(list(pca_data = mca_res,
-              dim_to_keep = dim_to_keep,
-              dim_data = dim_data,
-              dim_data_merged = dim_data_merged,
-              res.hcpc = res.hcpc,
-              raw_mca_data = raw_mca_data))
+  dim_data <- FactoMineR::dimdesc(facto_multi_res, axes = seq(1, dim_to_keep), proba = 1)
+  dim_data_merged <- merge_dim_tables(dim_data)
+  facto_hcpc <- FactoMineR::HCPC(facto_multi_res, graph = FALSE, consol = hcpc_consol, nb.clust = n_clusters, min = min_clusters) 
+
+  return(c(list(facto_multi_res = facto_multi_res,
+                dim_to_keep = dim_to_keep,
+                dim_data = dim_data,
+                dim_data_merged = dim_data_merged,
+                facto_hcpc = facto_hcpc
+                ), extra_data))
 }
 
 
@@ -202,19 +151,19 @@ compute_mca <- function(mca_data,
 #' `get_cluster_string_assoc` calculates the association between a cluster
 #' and string factors.
 #'
-#' @param res.hcpc hcpc results object.
+#' @param facto_hcpc hcpc results object.
 #' @param string_factors string factors.
 #' @returns A data frame containing the association between each string factor
 #' and every cluster.
 #' @examples
 #'  \dontrun{
-#'    get_cluster_string_assoc(res.hcpc, string_factors)
+#'    get_cluster_string_assoc(facto_hcpc, string_factors)
 #'  }
 #' @export
-get_cluster_string_assoc <- function(res.hcpc, string_factors){
+get_cluster_string_assoc <- function(facto_hcpc, string_factors){
   all_factor_clusters <- data.frame()
   for (add_factor in string_factors) {
-    clusters_ct <- ct_from_qual(res.hcpc$data.clust[,c("clust", add_factor)])
+    clusters_ct <- ct_from_qual(facto_hcpc$data.clust[,c("clust", add_factor)])
     clusters_ct$sub <- paste(add_factor,clusters_ct$sub, sep = ":")
     colnames(clusters_ct)[match(c("ref","sub"),colnames(clusters_ct))] <- c("Cluster","Category")
     clusters_ct$fisher.test.pval <- v.fisher.test(clusters_ct)
@@ -241,11 +190,11 @@ parse_eigenvectors <- function(eigenvectors, eig_abs_cutoff = NULL) {
   return(parsed_eigvec)
 }
 
-get_and_parse_pca_eigenvectors <-   function(pca_res, cor_pval_cutoff = 0.05, eig_abs_cutoff = NULL){
-  dimnames(pca_res$pca_data$svd$V) <- dimnames(pca_res$pca_data$var$cor)
-  eigenvectors <- name_all_columns(as.data.frame(pca_res$pca_data$svd$V))
-  correlations <- pca_res$pca_data$var$cor
-  n <- nrow(pca_res$pca_data$ind$cos2)
+get_and_parse_pca_eigenvectors <-   function(list_multi_res, cor_pval_cutoff = 0.05, eig_abs_cutoff = NULL){
+  dimnames(list_multi_res$facto_multi_res$svd$V) <- dimnames(list_multi_res$facto_multi_res$var$cor)
+  eigenvectors <- name_all_columns(as.data.frame(list_multi_res$facto_multi_res$svd$V))
+  correlations <- list_multi_res$facto_multi_res$var$cor
+  n <- nrow(list_multi_res$facto_multi_res$ind$cos2)
   cor_sig <- cor_pval(correlations, n)
   eigenvectors <- filter_eigenvectors(eigenvectors, cor_sig, pval_cutoff = cor_pval_cutoff)
   eigenvectors <- parse_eigenvectors(eigenvectors, eig_abs_cutoff = eig_abs_cutoff)
@@ -253,17 +202,17 @@ get_and_parse_pca_eigenvectors <-   function(pca_res, cor_pval_cutoff = 0.05, ei
 
 }
 
-get_and_parse_clusters <- function(pca_res){
+get_and_parse_clusters <- function(list_multi_res){
   clust <- NULL
-  clusters <- pca_res$res.hcpc$call$X
+  clusters <- list_multi_res$facto_hcpc$call$X
   dims <- colnames(clusters)[grepl("Dim.", colnames(clusters))]
   weights <- clusters |> dplyr::group_by(clust) |> dplyr::summarise_at(dims, mean)
-  dimnames(pca_res$pca_data$svd$V) <- dimnames(pca_res$pca_data$var$cor)
+  dimnames(list_multi_res$facto_multi_res$svd$V) <- dimnames(list_multi_res$facto_multi_res$var$cor)
   clust_names <- paste("Cluster",weights$clust )
   weights <- as.data.frame(dplyr::select(weights, -clust))
   rownames(weights) <- clust_names
   weighted_eigen <- apply(weights,1, get_clust_contributions, 
-                                     eigenvectors = pca_res$pca_data$svd$V)
+                                     eigenvectors = list_multi_res$facto_multi_res$svd$V)
   colnames(weighted_eigen) <- rownames(weights)
   weighted_eigen <- as.data.frame(weighted_eigen)
   weighted_eigen <- lapply(weighted_eigen, function(col) setNames(col, rownames(weighted_eigen)))
@@ -335,7 +284,7 @@ compute_mfa <- function(act_des,
   
   supp_groups_i <-NULL 
   if (!is.null(supp_desc)) supp_groups_i <- seq(n_act + 1, length(groups))
-  std_mfa <- FactoMineR::MFA(merged_df,
+  facto_std <- FactoMineR::MFA(merged_df,
                              group = group_lengths, 
                              type = data_types, 
                              name.group = groups, 
@@ -344,12 +293,12 @@ compute_mfa <- function(act_des,
   if(isTRUE(force_ndims > 0)) {
     dim_to_keep <- force_ndims
   } else {
-    dim_to_keep <- get_PCA_dimensions(std_mfa$global.pca, 
+    dim_to_keep <- get_PCA_dimensions(facto_std$global.pca, 
                                     min_dimensions = min_dimensions,
                                     time = time, parallel = parallel)
   }
 
-  res.mfa <- FactoMineR::MFA(merged_df, 
+  facto_mfa <- FactoMineR::MFA(merged_df, 
                              ncp = dim_to_keep,
                              group = group_lengths, 
                              type = data_types, 
@@ -357,12 +306,12 @@ compute_mfa <- function(act_des,
                              graph = FALSE, 
                              num.group.sup = supp_groups_i)
 
-  res.hcpc <- FactoMineR::HCPC(res.mfa, graph = FALSE, consol = hcpc_consol, nb.clust = n_clusters)
-  dim_data <- FactoMineR::dimdesc(res.mfa, c(1,2))
+  facto_hcpc <- FactoMineR::HCPC(facto_mfa, graph = FALSE, consol = hcpc_consol, nb.clust = n_clusters)
+  dim_data <- FactoMineR::dimdesc(facto_mfa, c(1,2))
 
   dim_data_merged <- merge_dim_tables(dim_data)
-  return(list(pca_data =  res.mfa, 
-              res.hcpc = res.hcpc,
+  return(list(facto_multi_res =  facto_mfa, 
+              facto_hcpc = facto_hcpc,
               dim_data_merged = dim_data_merged,
               dim_data = dim_data,
               dim_to_keep = dim_to_keep))
@@ -384,7 +333,7 @@ perform_individual_analysis <- function(
   analysis_type <- ifelse(table_data[2] %in% c("s","c"),"pca", "mca")
   
   if (analysis_type == "pca") {
-      pca_res <- compute_pca(expression_data = input_file,
+      list_multi_res <- compute_dim_reduction(expression_data = input_file,
                              transpose = FALSE,
                              string_factors = string_factors, 
                              numeric_factors = numeric_factors,
@@ -393,11 +342,11 @@ perform_individual_analysis <- function(
                              scale.unit = table_data[2] == "s",
                              hcpc_consol = hcpc_consol,
                              n_clusters = n_clusters, time = time,
-                             parallel = parallel)
+                             parallel = parallel, dim_method = "PCA")
 
   } else if (analysis_type == "mca") {
 
-      pca_res <- compute_mca(mca_data = input_file,
+      list_multi_res <- compute_dim_reduction(expression_data = input_file,
                              transpose = FALSE,
                              string_factors = string_factors, 
                              numeric_factors = numeric_factors,
@@ -405,8 +354,8 @@ perform_individual_analysis <- function(
                              target = target, force_ndims = force_ndims,
                              hcpc_consol = hcpc_consol,
                              n_clusters = n_clusters, time = time,
-                             parallel = parallel)
+                             parallel = parallel, dim_method = "MCA")
   }
 
-    return(pca_res)
+    return(list_multi_res)
 }

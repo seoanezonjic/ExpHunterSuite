@@ -65,9 +65,9 @@ write_expression_report <- function(exp_results, output_files = getwd(),
     exp_genes_df = exp_results[['exp_genes_df']],
     numeric_factors = exp_results[["numeric_factors"]],
     string_factors = exp_results[["string_factors"]],
-    PCA_res = exp_results[["PCA_res"]],
-    HCPC_res_DEGs = exp_results[["PCA_res"]]$DEGs$res.hcpc,
-    HCPC_res_all = exp_results[["PCA_res"]]$all_genes$res.hcpc,
+    list_multi_res = exp_results[["list_multi_res"]],
+    HCPC_res_DEGs = exp_results[["list_multi_res"]]$DEGs$facto_hcpc,
+    HCPC_res_all = exp_results[["list_multi_res"]]$all_genes$facto_hcpc,
     library_sizes = exp_results[["library_sizes"]],
     target = exp_results[["target"]],
     WGCNA_results = exp_results[["WGCNA_results"]])
@@ -113,7 +113,7 @@ write_expression_data <- function(final_results, output_files){
     "Common_results", "hunter_results_table.txt"), quote=FALSE, 
   row.names=TRUE, sep="\t")
 
-  write_pca_data(final_results[['PCA_res']], output_files)
+  write_pca_data(final_results[['list_multi_res']], output_files)
   write_hcpc_data(final_results[["all_factor_clusters_all"]], 
     final_results[["all_factor_clusters_degs"]], output_files)
 }
@@ -132,44 +132,44 @@ write_hcpc_data <- function(all_factor_clusters_all, all_factor_clusters_degs, o
     quote = FALSE, sep = "\t", row.names = FALSE)
 }
 
-write_pca_data <- function(PCA_res, output_files){
+write_pca_data <- function(list_multi_res, output_files){
 
     pca_output <- file.path(output_files, "PCA_results")
     dir.create(pca_output)
-    all_genes_pca <- PCA_res$all_genes
+    all_genes_pca <- list_multi_res$all_genes
     
     write_general_pca(all_genes_pca, pca_output, "all_genes_")
 
 
-    prevalent_pca <- PCA_res$DEGs
+    prevalent_pca <- list_multi_res$DEGs
     if (!is.null(prevalent_pca)){
        write_general_pca(prevalent_pca, pca_output, "prevalent_")
     }
 
-    saveRDS(PCA_res, file = file.path(pca_output, "pca_data.rds"))
+    saveRDS(list_multi_res, file = file.path(pca_output, "pca_data.rds"))
 }
 
-write_general_pca <- function(pca_data, output_files, tag = ""){
-  pca_res <- pca_data$dim_data_merged
+write_general_pca <- function(list_multi_res, output_files, tag = ""){
+  dim_data_merged <- list_multi_res$dim_data_merged
   
-  merged_metrics <- merge_dim_table_metrics(pca_res)
+  merged_metrics <- merge_dim_table_metrics(dim_data_merged)
   if (!is.null(merged_metrics))
       write.table(merged_metrics, file = file.path(output_files,
         paste0(tag, "dim_metrics.txt")),sep = "\t", quote = FALSE,
         row.names=FALSE)
   
-  dimnames(pca_data$pca_data$svd$V) <- dimnames(pca_data$pca_data$var$cor)
-  write.table(pca_data$pca_data$svd$V, quote = FALSE, sep = "\t",
+  dimnames(list_multi_res$facto_multi_res$svd$V) <- dimnames(list_multi_res$facto_multi_res$var$cor)
+  write.table(list_multi_res$facto_multi_res$svd$V, quote = FALSE, sep = "\t",
     file = file.path(output_files, paste0(tag, "eigenvectors.txt")))
-  hcpc_table <- pca_data$res.hcpc$call$X
+  hcpc_table <- list_multi_res$facto_hcpc$call$X
   hcpc_table$samples <- rownames(hcpc_table)
   write.table(hcpc_table, file = file.path(output_files,
     paste0(tag, "hcpc.txt")), sep = "\t", quote = FALSE, row.names=FALSE)
-  if (!is.null(pca_data$pca_data$var$cor)){
-    write.table(pca_data$pca_data$var$cor, file = file.path(output_files,
+  if (!is.null(list_multi_res$facto_multi_res$var$cor)){
+    write.table(list_multi_res$facto_multi_res$var$cor, file = file.path(output_files,
         paste0(tag, "pca_vars.txt")), quote = FALSE, sep = "\t")
   } else {
-    write.table(pca_data$pca_data$var$eta2, file = file.path(output_files,
+    write.table(list_multi_res$facto_multi_res$var$eta2, file = file.path(output_files,
         paste0(tag, "pca_vars.txt")), quote = FALSE, sep = "\t")
   }
 }

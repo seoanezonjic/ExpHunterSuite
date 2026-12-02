@@ -192,14 +192,14 @@ main_degenes_Hunter <- function(
 
     #computing PCA for all_genes
 
-    full_pca <- compute_pca(expression_data = default_norm$default,
+    list_multi_res_all_genes <- compute_dim_reduction(expression_data = default_norm$default,
                             target = target,
                             string_factors = string_factors, 
                             numeric_factors = numeric_factors,
                             force_ndims = force_ndims,
-                            time = time
+                            time = time, dim_method = "PCA"
                             )
-    PCA_res <- list("all_genes" = full_pca)
+    list_multi_res <- list("all_genes" = list_multi_res_all_genes)
     ############################################################
     ##             PERFORM EXPRESSION ANALYSIS                 ##
     ############################################################
@@ -264,7 +264,7 @@ main_degenes_Hunter <- function(
     cpm_stats <- data.frame(mean_expression_cpm, min_expression_cpm, max_expression_cpm)
 
     DE_all_genes <- NULL
-    DEG_pca <- NULL
+    list_multi_res_DEG <- NULL
     if (any(grepl("[DENLF]",modules))){
       DE_all_genes <- unite_DEG_pack_results(exp_results, p_val_cutoff, 
                                              lfc, minpack_common)
@@ -274,15 +274,15 @@ main_degenes_Hunter <- function(
       if (length(prevalent_degs) > 2) {
         pca_deg_data <- default_norm$default
         pca_deg_data <- pca_deg_data[rownames(pca_deg_data) %in% prevalent_degs,]
-        DEG_pca <- compute_pca(expression_data = pca_deg_data,
+        list_multi_res_DEG <- compute_dim_reduction(expression_data = pca_deg_data,
                               target = target,
                               string_factors = string_factors, 
                               numeric_factors = numeric_factors,
                               force_ndims = force_ndims,
-                              time = time)
+                              time = time, dim_method = "PCA")
       }
     }
-    PCA_res[["DEGs"]] <- DEG_pca
+    list_multi_res[["DEGs"]] <- list_multi_res_DEG
 
     if(grepl("W", modules)) { # Check WGCNA was run and returned proper results
       DE_all_genes <- merge(by.x=0, by.y="ENSEMBL_ID", x= DE_all_genes, 
@@ -329,13 +329,13 @@ main_degenes_Hunter <- function(
     exp_genes_df <- get_gene_stats(cpm_table=cpm_table, reads=reads)
     variance_df <- get_variance_df(cpm_table = cpm_table, var_filter = var_filter)
 
-    HCPC_res_all <- PCA_res$all_genes$res.hcpc
-    HCPC_res_DEGs <- PCA_res$DEGs$res.hcpc
-    all_factor_clusters_all <- get_cluster_string_assoc(res.hcpc = HCPC_res_all, string_factors = string_factors)
+    HCPC_res_all <- list_multi_res$all_genes$facto_hcpc
+    HCPC_res_DEGs <- list_multi_res$DEGs$facto_hcpc
+    all_factor_clusters_all <- get_cluster_string_assoc(facto_hcpc = HCPC_res_all, string_factors = string_factors)
     if(is.null(HCPC_res_DEGs)) {
       all_factor_clusters_degs <- NULL
     } else {
-      all_factor_clusters_degs <- get_cluster_string_assoc(res.hcpc = HCPC_res_DEGs, string_factors = string_factors)
+      all_factor_clusters_degs <- get_cluster_string_assoc(facto_hcpc = HCPC_res_DEGs, string_factors = string_factors)
     }
 
  
@@ -358,7 +358,7 @@ main_degenes_Hunter <- function(
     final_results[["target"]] <- target 
     final_results[["numeric_factors"]] <- numeric_factors
     final_results[["string_factors"]] <- string_factors
-    final_results[["PCA_res"]] <- PCA_res
+    final_results[["list_multi_res"]] <- list_multi_res
     final_results[["HCPC_res_DEGs"]] <- HCPC_res_all
     final_results[["HCPC_res_all"]] <- HCPC_res_DEGs
     final_results[["all_factor_clusters_all"]] <- all_factor_clusters_all

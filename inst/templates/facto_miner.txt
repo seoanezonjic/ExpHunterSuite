@@ -58,8 +58,8 @@ pairs_plot_pca <- function(data_frame) {
   p
 }
 
-plot_pca <- function(pca_data, habillage = "none", label = "all") {
-	factoextra::fviz_pca_ind(pca_data, repel = TRUE, habillage = habillage, label = label)
+plot_pca <- function(facto_multi_res, habillage = "none", label = "all") {
+	factoextra::fviz_pca_ind(facto_multi_res, repel = TRUE, habillage = habillage, label = label)
 }
 
 plot_pca_qual <- function() {
@@ -70,19 +70,19 @@ plot_mca_qual <- function() {
 	plot(FactoMineR::plot.MCA(data_frame, title = "", invisible = "var", label = label))
 }
 
-plot_pca_quant <- function(pca_data) {
-	factoextra::fviz_pca_var(pca_data, axes = c(1, 2),select.var = list(name=plotter$hash_vars$numeric_factors), col.var="steelblue", title="") +
+plot_pca_quant <- function(facto_multi_res) {
+	factoextra::fviz_pca_var(facto_multi_res, axes = c(1, 2),select.var = list(name=plotter$hash_vars$numeric_factors), col.var="steelblue", title="") +
 		ggplot2::theme_minimal()
 }
 
-plot_biplot_quant <- function(pca_data) {
-	factoextra::fviz_pca_biplot(pca_data, repel = TRUE,select.var = list(name=plotter$hash_vars$numeric_factors), col.var="steelblue", title="") +
+plot_biplot_quant <- function(facto_multi_res) {
+	factoextra::fviz_pca_biplot(facto_multi_res, repel = TRUE,select.var = list(name=plotter$hash_vars$numeric_factors), col.var="steelblue", title="") +
 			ggplot2::theme_minimal()
 
 }
 
-plot_mca <- function(pca_data, habillage = "none") {
-	factoextra::fviz_mca_ind(pca_data, repel = TRUE, habillage = habillage)
+plot_mca <- function(facto_multi_res, habillage = "none") {
+	factoextra::fviz_mca_ind(facto_multi_res, repel = TRUE, habillage = habillage)
 }
 
 plot_hcpc <- function(){
@@ -128,7 +128,7 @@ plot_mfa_quanti <- function(mfa_data) {
 
 ## inertia_plot
 
-inertia <- as.data.frame(plotter$hash_vars$pca_data$eig)[,c(2,3)]
+inertia <- as.data.frame(plotter$hash_vars$facto_multi_res$eig)[,c(2,3)]
 dim_to_change <- ifelse(any(grepl("comp ", rownames(inertia))), "comp ", "dim ")
 inertia$names <- factor(gsub(dim_to_change, "PC", rownames(inertia)), levels= gsub(dim_to_change, "PC", rownames(inertia)))
 colnames(inertia) <- c("var", "cum_var", "names")
@@ -136,7 +136,7 @@ inertia$sig <- ifelse(inertia$names %in% paste0("PC", seq(1, plotter$hash_vars$d
 plotter$hash_vars[["inertia"]] <- inertia
 
 ## pca_all
-dims <- as.data.frame(plotter$hash_vars$pca_data$ind$coord)
+dims <- as.data.frame(plotter$hash_vars$facto_multi_res$ind$coord)
 colnames(dims) <- gsub("Dim.", "PC", colnames(dims))
 inertia$text <- paste(inertia$names, "\n(", round(inertia$var, 2),"%)", sep = "")
 colnames(dims)[colnames(dims) %in% inertia$names] <- inertia$text[match(colnames(dims), inertia$names)]
@@ -145,7 +145,7 @@ rownames(dims) <- NULL
 
 if (!is.null(plotter$hash_vars$string_factors)) {
 
-	quali_sup <- plotter$hash_vars$pca_data$call$X[,plotter$hash_vars$string_factors, drop = F]
+	quali_sup <- plotter$hash_vars$facto_multi_res$call$X[,plotter$hash_vars$string_factors, drop = F]
 	quali_names <- as.list(colnames(quali_sup))
 	names(quali_names) <- paste("dims",colnames(quali_sup), sep = "_")
 	quali_sup$names <- rownames(quali_sup)
@@ -162,7 +162,7 @@ if (!is.null(plotter$hash_vars$string_factors)) {
 
 
 ## HCPC 
-all_factor_clusters <- get_cluster_string_assoc(plotter$hash_vars$res.hcpc, plotter$hash_vars$string_factors)
+all_factor_clusters <- get_cluster_string_assoc(plotter$hash_vars$facto_hcpc, plotter$hash_vars$string_factors)
 all_factor_clusters_significant <- all_factor_clusters[all_factor_clusters$FDR <= 0.05,]
 
 if (nrow(all_factor_clusters_significant) > 0 ) {
@@ -262,8 +262,8 @@ if (!is.null(plotter$hash_vars$dim_data_merged)){
 if(!is.null(plotter$hash_vars$mode)) { # There are many incoherences between MFA output and degenes PCA output. This block patches it, but this needs to be harmonised.
 	plotter$hash_vars$an_type <- plotter$hash_vars$multivar_type
 	plotter$hash_vars$an_name <- "degenes_PCA"
-	plotter$hash_vars$degenes_PCA$norm_expression_data <- plotter$hash_vars$PCA_res[[plotter$hash_vars$mode]]$norm_expression_data
-	plotter$hash_vars$degenes_PCA$res.hcpc <- plotter$hash_vars$PCA_res[[plotter$hash_vars$mode]]$res.hcpc
+	plotter$hash_vars$degenes_PCA$norm_expression_data <- plotter$hash_vars$list_multi_res[[plotter$hash_vars$mode]]$norm_expression_data
+	plotter$hash_vars$degenes_PCA$facto_hcpc <- plotter$hash_vars$list_multi_res[[plotter$hash_vars$mode]]$facto_hcpc
 }
 
 end.rcode-->
@@ -289,13 +289,13 @@ end.rcode-->
 	cat("<p>This plot represents the coordinates of the samples on the two first Principal Components (Dim1 and Dim2) along with percentage of explained variance.
 		The color of the samples indicates their experimental condition. </p>")
 	pca_data <- vector(mode = "list", length = 2)
-	pca_data[1] <- plotter$static_plot_main(id = "pca_data",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_pca)
+	pca_data[1] <- plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_pca)
 	main_cat <- plotter$hash_vars$main_cat
 	if(is.null(main_cat)) main_cat <- "none"
-	pca_data[2] <- plotter$static_plot_main(id = "pca_data", custom_format = TRUE, resizable = TRUE, plotting_function = plot_pca, plotting_args = list(habillage = main_cat))
+	pca_data[2] <- plotter$static_plot_main(id = "facto_multi_res", custom_format = TRUE, resizable = TRUE, plotting_function = plot_pca, plotting_args = list(habillage = main_cat))
 	cat(plotter$plot_grid(pca_data))
-	cat(plotter$static_plot_main(id = "pca_data", custom_format = TRUE, resizable = TRUE, plotting_function = plot_pca, plotting_args = list(habillage = main_cat, label = "none")))
-	if(!is.null(plotter$hash_vars$main_cat) && plotter$hash_vars$multivar_type == "mca") cat(plotter$static_plot_main(id = "pca_data", custom_format = TRUE, resizable = TRUE, plotting_function = plot_mca, plotting_args = list(habillage = main_cat)))
+	cat(plotter$static_plot_main(id = "facto_multi_res", custom_format = TRUE, resizable = TRUE, plotting_function = plot_pca, plotting_args = list(habillage = main_cat, label = "none")))
+	if(!is.null(plotter$hash_vars$main_cat) && plotter$hash_vars$multivar_type == "mca") cat(plotter$static_plot_main(id = "facto_multi_res", custom_format = TRUE, resizable = TRUE, plotting_function = plot_mca, plotting_args = list(habillage = main_cat)))
 
 end.rcode-->
 
@@ -306,7 +306,7 @@ end.rcode-->
 	cat("This plot represents the Pearson's correlation between the PCs from the individual dimensionality reduction analysis of the variable groups and the two main integrated PCs (Dim1 and Dim2). 
 		The color represent the different variable groups and the variance summarized by the integrated PC is showed between brackets.<br>")
 
-	cat(plotter$static_plot_main(id = "pca_data",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_mfa_axes))
+	cat(plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_mfa_axes))
 
 end.rcode-->
 
@@ -320,9 +320,9 @@ end.rcode-->
 		The variance summarized by the two first integrated PCs is shown between brackets. <br>")
 
 	mfa_ind <- vector(mode = "list", length = 3)
-	mfa_ind[1] <- plotter$static_plot_main(id = "pca_data", custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_ind_partial, plotting_args = list(partial = "all"))
-	mfa_ind[2] <- plotter$static_plot_main(id = "pca_data", custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_ind_partial)
-	mfa_ind[3] <- plotter$static_plot_main(id = "pca_data", custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_ind_partial, plotting_args = list(partial = "all", lab.ind = FALSE))
+	mfa_ind[1] <- plotter$static_plot_main(id = "facto_multi_res", custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_ind_partial, plotting_args = list(partial = "all"))
+	mfa_ind[2] <- plotter$static_plot_main(id = "facto_multi_res", custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_ind_partial)
+	mfa_ind[3] <- plotter$static_plot_main(id = "facto_multi_res", custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_ind_partial, plotting_args = list(partial = "all", lab.ind = FALSE))
 	cat(plotter$plot_grid(mfa_ind))
 
 end.rcode-->
@@ -342,9 +342,9 @@ end.rcode-->
 		The percentage of explained variance is given between brackets.<br>")
 	pca_data <- vector(mode = "list", length = 2)
 	label <<- c("ind", "ind.sup", "quali", "var", "quanti.sup")
-	pca_data[1] <- plotter$static_plot_main(id = "pca_data",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_pca_qual, plot_type = "autoplot" )
+	pca_data[1] <- plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_pca_qual, plot_type = "autoplot" )
 	label <<- "quali"
-	pca_data[2] <- plotter$static_plot_main(id = "pca_data",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_pca_qual, plot_type = "autoplot" )
+	pca_data[2] <- plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_pca_qual, plot_type = "autoplot" )
 	cat(plotter$plot_grid(pca_data))
 
 end.rcode-->
@@ -358,9 +358,9 @@ end.rcode-->
 		The percentage of explained variance is given between brackets.<br>")
 	pca_data <- vector(mode = "list", length = 2)
 	label <<- c("ind", "ind.sup", "quali", "var", "quanti.sup")
-	pca_data[1] <- plotter$static_plot_main(id = "pca_data", custom_format = TRUE , resizable = TRUE, plotting_function = plot_mca_qual, plot_type = "autoplot" )
+	pca_data[1] <- plotter$static_plot_main(id = "facto_multi_res", custom_format = TRUE , resizable = TRUE, plotting_function = plot_mca_qual, plot_type = "autoplot" )
 	label <<- "quali"
-	pca_data[2] <- plotter$static_plot_main(id = "pca_data", custom_format = TRUE , resizable = TRUE, plotting_function = plot_mca_qual, plot_type = "autoplot" )
+	pca_data[2] <- plotter$static_plot_main(id = "facto_multi_res", custom_format = TRUE , resizable = TRUE, plotting_function = plot_mca_qual, plot_type = "autoplot" )
 	cat(plotter$plot_grid(pca_data))
 
 end.rcode-->
@@ -395,9 +395,9 @@ end.rcode-->
 		The percentage of explained variance is given between brackets.")
 	pca_data <- vector(mode = "list", length = 2)
 	label <<- c("ind", "ind.sup", "quali", "var", "quanti.sup")
-	pca_data[1] <- plotter$static_plot_main(id = "pca_data",custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_quali)
+	pca_data[1] <- plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_quali)
 	label <<- "quali"
-	pca_data[2] <- plotter$static_plot_main(id = "pca_data",custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_quali)
+	pca_data[2] <- plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE, resizable = TRUE, plotting_function = plot_mfa_quali)
 	cat(plotter$plot_grid(pca_data))
 
 end.rcode-->
@@ -472,7 +472,7 @@ end.rcode-->
 			hlevel = plotter$hash_vars$last_title + 2))
 	cat("This plot represent the correlation between the supplementary quantitative variables and the two main PCs (Dim1 and Dim2). 
 		The percentage of summarized variance is showed between brackets.<br>")
-	cat(plotter$static_plot_main(id = "pca_data",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_pca_quant))
+	cat(plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_pca_quant))
 
 end.rcode-->
 
@@ -483,7 +483,7 @@ end.rcode-->
 	cat("This plot represent the coordinates of the supplementary quantitative variables on the two main PCs (Dim1 and Dim2). 
 		The percentage of summarized variance is showed between brackets. 
 		The samples are represented in black and the quantitative variables are represented by a dashed blue arrow<br>")
-	cat(plotter$static_plot_main(id = "pca_data",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_biplot_quant))
+	cat(plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE ,resizable = TRUE, plotting_function = plot_biplot_quant))
 
 end.rcode-->
 
@@ -495,7 +495,7 @@ end.rcode-->
 		The percentage of summarized variance is showed between brackets. 
 		The samples are represented in black and the quantitative variables are represented by a dashed blue arrow<br>")
 
-	cat(plotter$static_plot_main(id = "pca_data",custom_format = TRUE ,resizable = TRUE, width = 20,  height = 20, 
+	cat(plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE ,resizable = TRUE, width = 20,  height = 20, 
 								 size_unit = "cm",plotting_function = plot_mfa_quanti))
 
 end.rcode-->
@@ -549,7 +549,7 @@ end.rcode-->
 	cat(plotter$create_title(paste0("<b>Hierarchical clustering of individuals (", plotter$hash_vars$dim_to_keep, " significant PCs)</b>"), "main_pc_quant", 
 			hlevel = plotter$hash_vars$last_title + 2))
 	cat("This plot represent the dendrogram of HCPC of the individuals. The groups of individuals have different colors and the inertia plot is showed at the top right.<br>")
-	cat(plotter$static_plot_main(id = "res.hcpc", custom_format = TRUE, resizable = TRUE, plotting_function = plot_hcpc, plotting_args = list(choice = "tree", draw.tree = TRUE, label = NULL), plot_type = "autoplot"))
+	cat(plotter$static_plot_main(id = "facto_hcpc", custom_format = TRUE, resizable = TRUE, plotting_function = plot_hcpc, plotting_args = list(choice = "tree", draw.tree = TRUE, label = NULL), plot_type = "autoplot"))
 
 end.rcode-->
 
@@ -560,8 +560,8 @@ end.rcode-->
 	cat("This plot represent the coordinates of the samples in the two main Principal Components. 
 		The percentage of summarized variance is showed between brackets. 
 		The samples are colored by their HCPC cluster.<br>")
-	cat(plotter$static_plot_main(id = "res.hcpc", custom_format = TRUE, resizable = TRUE, plotting_function = plot_hcpc, plotting_args = list(choice = "map", draw.tree = FALSE, label = NULL), plot_type = "autoplot"))
-	cat(plotter$static_plot_main(id = "res.hcpc", custom_format = TRUE, resizable = TRUE, plotting_function = plot_hcpc, plotting_args = list(choice = "map", draw.tree = FALSE, label ="none"), plot_type = "autoplot"))
+	cat(plotter$static_plot_main(id = "facto_hcpc", custom_format = TRUE, resizable = TRUE, plotting_function = plot_hcpc, plotting_args = list(choice = "map", draw.tree = FALSE, label = NULL), plot_type = "autoplot"))
+	cat(plotter$static_plot_main(id = "facto_hcpc", custom_format = TRUE, resizable = TRUE, plotting_function = plot_hcpc, plotting_args = list(choice = "map", draw.tree = FALSE, label ="none"), plot_type = "autoplot"))
 
 end.rcode-->
 
@@ -580,7 +580,7 @@ end.rcode-->
 		MaxX <- 10
 	}
 	plotter$hash_vars[[id]] <- plotter$hash_vars[[plotter$hash_vars$an_name]][[id]]
-	raw_tree <- plotter$hash_vars[[plotter$hash_vars$an_name]]$res.hcpc$call$t$tree
+	raw_tree <- plotter$hash_vars[[plotter$hash_vars$an_name]]$facto_hcpc$call$t$tree
 	hcpc_tree <- ape::write.tree(ape::as.phylo(raw_tree))
 	supp_factors <- c(plotter$hash_vars$string_factors, plotter$hash_vars$numeric_factors)
 	supp_dims <- paste0("dims_", supp_factors)
@@ -593,7 +593,7 @@ end.rcode-->
 		dim_data <- dim_data[dim_order, , drop = FALSE]
 		dim_overlays[[dim]] <- dim_data[[supp_factors[dim]]]
 	}
-	clust_data <- plotter$hash_vars[[plotter$hash_vars$an_name]]$res.hcpc$data.clust[, "clust", drop = FALSE]
+	clust_data <- plotter$hash_vars[[plotter$hash_vars$an_name]]$facto_hcpc$data.clust[, "clust", drop = FALSE]
 	clust_order <- match(rownames(clust_data), rownames(plotter$hash_vars[[id]]))
 	clust_data <- clust_data[clust_order, ]
 	dim_overlays <- c(dim_overlays, list(clust = clust_data))
@@ -604,7 +604,7 @@ end.rcode-->
 end.rcode-->
 
 <!--begin.rcode {{called_from}}_MFA_heatmaps , echo = FALSE, warning =FALSE, message=FALSE, results = 'asis', eval = plotter$hash_vars$an_type == "mfa"
-	raw_tree <- plotter$hash_vars$mfa$res.hcpc$call$t$tree
+	raw_tree <- plotter$hash_vars$mfa$facto_hcpc$call$t$tree
 	hcpc_tree <- ape::write.tree(ape::as.phylo(raw_tree))
 	pca_layers <- which(names(plotter$hash_vars$act_groups) == "pca")
 	mca_layers <- which(names(plotter$hash_vars$act_groups) == "mca")
@@ -627,7 +627,7 @@ end.rcode-->
 		block_name <- paste0("layer ", name)
 		title <- paste0("<b> MFA heatmap of ", block_name, "</b>")
 		cat(plotter$create_title(title, paste0(name, "MFA_heatmap"), hlevel = plotter$hash_vars$last_title + 3))
-		clust_data <- plotter$hash_vars$mfa$res.hcpc$data.clust[, "clust", drop = FALSE]
+		clust_data <- plotter$hash_vars$mfa$facto_hcpc$data.clust[, "clust", drop = FALSE]
 		clust_order <- match(rownames(clust_data), rownames(data))
 		clust_data <- clust_data[clust_order, ]
 		dim_overlays <- c(dim_overlays, list(clust = clust_data))
@@ -653,7 +653,7 @@ end.rcode-->
 		block_name <- paste0("layer ", name)
 		title <- paste0("<b> MFA heatmap of ", block_name, "</b>")
 		cat(plotter$create_title(title, paste0(name, "MFA_heatmap"), hlevel = plotter$hash_vars$last_title + 3))
-		clust_data <- plotter$hash_vars$mfa$res.hcpc$data.clust[, "clust", drop = FALSE]
+		clust_data <- plotter$hash_vars$mfa$facto_hcpc$data.clust[, "clust", drop = FALSE]
 		clust_order <- match(rownames(clust_data), rownames(data))
 		clust_data <- clust_data[clust_order, ]
 		dim_overlays <- c(dim_overlays, list(clust = clust_data))
@@ -686,7 +686,7 @@ end.rcode-->
 	cat(plotter$create_title("<b>Distribution of supplementary quantitative variables in HCPC clusters</b></b>", "main_hcpc_quant", 
 				hlevel = plotter$hash_vars$last_title + 2))
 
-	clust <- plotter$hash_vars$res.hcpc$data.clust
+	clust <- plotter$hash_vars$facto_hcpc$data.clust
 	target_clust <- merge(plotter$hash_vars$target, clust[,"clust", drop = F], by = "row.names")
 	rownames(target_clust) <- target_clust$Row.names
 	for (var in plotter$hash_vars$numeric_factors) {

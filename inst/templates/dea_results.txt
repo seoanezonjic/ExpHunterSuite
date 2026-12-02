@@ -230,19 +230,19 @@ end.rcode-->
                              plotting_function = DE_volcano))
 end.rcode-->
 
-<!--begin.rcode config_DEA_PCA, echo = FALSE, results = "asis", warning = TRUE, message = TRUE, eval = !is.null(plotter$hash_vars$PCA_res$DEGs)
-	plotter$hash_vars$pca_data <- plotter$hash_vars$PCA_res$DEGs$pca_data
-	plotter$hash_vars$dim_to_keep <- plotter$hash_vars$PCA_res$DEGs$dim_to_keep
-	plotter$hash_vars$dim_data <- plotter$hash_vars$PCA_res$DEGs$dim_data
-	plotter$hash_vars$dim_data_merged <- plotter$hash_vars$PCA_res$DEGs$dim_data_merged
-	plotter$hash_vars$res.hcpc <- plotter$hash_vars$PCA_res$DEGs$res.hcpc
+<!--begin.rcode config_DEA_PCA, echo = FALSE, results = "asis", warning = TRUE, message = TRUE, eval = !is.null(plotter$hash_vars$list_multi_res$DEGs)
+	plotter$hash_vars$facto_multi_res <- plotter$hash_vars$list_multi_res$DEGs$facto_multi_res
+	plotter$hash_vars$dim_to_keep <- plotter$hash_vars$list_multi_res$DEGs$dim_to_keep
+	plotter$hash_vars$dim_data <- plotter$hash_vars$list_multi_res$DEGs$dim_data
+	plotter$hash_vars$dim_data_merged <- plotter$hash_vars$list_multi_res$DEGs$dim_data_merged
+	plotter$hash_vars$facto_hcpc <- plotter$hash_vars$list_multi_res$DEGs$facto_hcpc
 	plotter$hash_vars$last_title <- 3
 	plotter$hash_vars$multivar_type <- "pca"
 	plotter$hash_vars$main_cat <- "treat"
 	called_from <- "dea_results"
 end.rcode-->
 
-<!--begin.rcode DEA_PCA, eval = !is.null(plotter$hash_vars$PCA_res$DEGs)
+<!--begin.rcode DEA_PCA, eval = !is.null(plotter$hash_vars$list_multi_res$DEGs)
 	plotter$hash_vars$mode <- "DEGs"
 	child <- knitr::knit_expand(file.path(template_folder, "facto_miner.txt"))
 	cat(knitr::knit_child(text = child, quiet = TRUE), sep = "\n")

@@ -1,6 +1,6 @@
 #' Perform Functional analysis with different 
 #' enrichment corpora.
-#' @param hunter_results output of main_degenes_hunter - list with DEG analysis results
+#' @param hunter_results path to degenes_hunter results directory
 #' @param model_organism organisms which genes are being studied
 #' @param annot_table (OPTIONAL) annotation table to translate gene IDs
 #' @param organisms_table (OPTIONAL) configuration table for given organism.
