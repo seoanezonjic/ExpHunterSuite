@@ -11,8 +11,8 @@ merge_dim_tables <- function(dim_data_simp){
   for(dimension in names(dim_data_simp)){
     
     dim_data <- dim_data_simp[[dimension]]
-    if (!is.null(dim_data$quali)) {
-      if (is.null(rownames(dim_data$quali))) {
+    if(!is.null(dim_data$quali)) {
+      if(is.null(rownames(dim_data$quali))) {
         quali_data_dim <- as.data.frame(t(dim_data$quali))
         rownames(quali_data_dim) <- factor
       } else {
@@ -22,13 +22,13 @@ merge_dim_tables <- function(dim_data_simp){
       quali_data_dim$factor <- rownames(quali_data_dim)
       quali_data <- rbind(quali_data, quali_data_dim) 
     }
-    if (!is.null(dim_data$quanti)) {
+    if(!is.null(dim_data$quanti)) {
       quanti_data_dim <-  as.data.frame(dim_data$quanti)
       quanti_data_dim$dimension <- dimension
       quanti_data_dim$factor <- rownames(quanti_data_dim)
       quanti_data <- rbind(quanti_data, quanti_data_dim)  
     }
-    if (!is.null(dim_data$category)) {
+    if(!is.null(dim_data$category)) {
       cat_data_dim <-  as.data.frame(dim_data$category)
       cat_data_dim$dimension <- dimension
       cat_data_dim$factor <- rownames(cat_data_dim)
@@ -70,18 +70,18 @@ compute_dim_reduction <- function(expression_data,
             n_clusters = -1, min_clusters = 3, 
             time = "10000L", parallel = FALSE,
             dim_method = "PCA") {
-  
-  if (transpose) 
+
+  if(transpose) 
     expression_data <- as.data.frame(t(expression_data))
    
-  if (!is.null(target)) {
+  if(!is.null(target)) {
     rownames(target) <- as.character(target$sample)
 
-    if (!is.null(numeric_factors)){
+    if(!is.null(numeric_factors)){
       expression_data <- merge_factors(expression_data, target, numeric_factors)
     }
 
-    if (!is.null(string_factors)) {
+    if(!is.null(string_factors)) {
       expression_data <- merge_factors(expression_data, target, string_factors)
     }
     raw_expression_data <- expression_data[!rownames(expression_data) %in% add_samples,
@@ -90,16 +90,14 @@ compute_dim_reduction <- function(expression_data,
   } else {
     raw_expression_data <- expression_data
   }
-
-  if (toupper(dim_method) == "PCA") {
+  if(toupper(dim_method) == "PCA") {
     norm_expression_data <- data.frame(apply(raw_expression_data, 2, function(row) { 
                         return(row / max(row, na.rm = TRUE))
                         })) # Normalise data for HCPC heatmap only
     facto_std <- FactoMineR::PCA(raw_expression_data, scale.unit=TRUE, 
-                  graph = FALSE)
-  } else if (toupper(dim_method) == "MCA") {
-    facto_std <- FactoMineR::MCA(raw_expression_data, graph = FALSE)                                                     
-    # @NOTE: THIS SEEMS TO BE ONE OF THE SLOWEST STEPS BY FAR (MUCH FASTER IN PCA)
+                  graph = FALSE) # This needs an overhaul. 1: this is only used for dim estimation, it should be triggered in that case only.
+  } else if(toupper(dim_method) == "MCA") { # 2: names are a mess. At no point are we "normalising" in the strict sense of the word, this
+    facto_std <- FactoMineR::MCA(raw_expression_data, graph = FALSE) # is just scaling. 3: what do you mean "expression data", this is PCA data.
   }
 
   if(isTRUE(force_ndims > 0)) {
@@ -110,13 +108,13 @@ compute_dim_reduction <- function(expression_data,
                                     time = time, parallel = parallel)
   }
   
-  if (!is.null(add_samples)) {
+  if(!is.null(add_samples)) {
     add_samples_idx <- match(add_samples, rownames(expression_data))
   } else {
     add_samples_idx <- NULL
   }
 
-  if (toupper(dim_method) == "PCA") {
+  if(toupper(dim_method) == "PCA") {
     facto_multi_res <- FactoMineR::PCA(expression_data, ncp = dim_to_keep, 
                     scale.unit=scale.unit, 
                     graph = FALSE,
@@ -124,7 +122,7 @@ compute_dim_reduction <- function(expression_data,
                     quali.sup = string_factors,
                     ind.sup = add_samples_idx)
     extra_data <- list(norm_expression_data = norm_expression_data)
-  } else if (toupper(dim_method) == "MCA") {
+  } else if(toupper(dim_method) == "MCA") {
     facto_multi_res <- FactoMineR::MCA(expression_data, ncp = dim_to_keep, 
                     graph = FALSE,
                     quanti.sup = numeric_factors, 
@@ -162,7 +160,7 @@ compute_dim_reduction <- function(expression_data,
 #' @export
 get_cluster_string_assoc <- function(facto_hcpc, string_factors){
   all_factor_clusters <- data.frame()
-  for (add_factor in string_factors) {
+  for(add_factor in string_factors) {
     clusters_ct <- ct_from_qual(facto_hcpc$data.clust[,c("clust", add_factor)])
     clusters_ct$sub <- paste(add_factor,clusters_ct$sub, sep = ":")
     colnames(clusters_ct)[match(c("ref","sub"),colnames(clusters_ct))] <- c("Cluster","Category")
@@ -176,11 +174,11 @@ get_cluster_string_assoc <- function(facto_hcpc, string_factors){
 parse_eigenvectors <- function(eigenvectors, eig_abs_cutoff = NULL) {
 
   parsed_eigvec <- list()
-  for (Dim in names(eigenvectors)) {
+  for(Dim in names(eigenvectors)) {
     pDim <- gsub("Dim","PC",Dim)
     eigen_vec <- eigenvectors[[Dim]]
     
-    if (!is.null(eig_abs_cutoff))
+    if(!is.null(eig_abs_cutoff))
       eigen_vec <- eigen_vec[abs(eigen_vec) > eig_abs_cutoff]
       # eigen_vec[abs(eigen_vec) < eig_abs_cutoff] <- 0
 
@@ -237,9 +235,9 @@ filter_eigenvectors <- function(eigenvectors, cor_sig, pval_cutoff) {
 
 merge_all_df <- function(data_list) {
   merged_df <- data_list[[1]]
-  if (length(data_list) == 1)
+  if(length(data_list) == 1)
       return(merged_df)
-  for (i in seq(2,length(data_list))) {
+  for(i in seq(2,length(data_list))) {
      merged_df <-  merge(merged_df, data_list[[i]], by = "row.names", all = TRUE)
      rownames(merged_df) <- merged_df$Row.names
      merged_df$Row.names <- NULL
@@ -283,7 +281,7 @@ compute_mfa <- function(act_des,
   n_act <- length(act_des[1,])
   
   supp_groups_i <-NULL 
-  if (!is.null(supp_desc)) supp_groups_i <- seq(n_act + 1, length(groups))
+  if(!is.null(supp_desc)) supp_groups_i <- seq(n_act + 1, length(groups))
   facto_std <- FactoMineR::MFA(merged_df,
                              group = group_lengths, 
                              type = data_types, 
@@ -332,7 +330,7 @@ perform_individual_analysis <- function(
   input_file <- all_files[[table_data[1]]]
   analysis_type <- ifelse(table_data[2] %in% c("s","c"),"pca", "mca")
   
-  if (analysis_type == "pca") {
+  if(analysis_type == "pca") {
       list_multi_res <- compute_dim_reduction(expression_data = input_file,
                              transpose = FALSE,
                              string_factors = string_factors, 
@@ -344,7 +342,7 @@ perform_individual_analysis <- function(
                              n_clusters = n_clusters, time = time,
                              parallel = parallel, dim_method = "PCA")
 
-  } else if (analysis_type == "mca") {
+  } else if(analysis_type == "mca") {
 
       list_multi_res <- compute_dim_reduction(expression_data = input_file,
                              transpose = FALSE,
@@ -358,4 +356,67 @@ perform_individual_analysis <- function(
   }
 
     return(list_multi_res)
+}
+
+#' Build a heatmap out of FactoMineR results
+#'
+#' `prepare_multivar_heatmap` handles all the details that need to be
+#' considered to build a CanvasXpress heatmap from FactoMineR output
+#'
+#' @param hash_vars Hash vars from htmlreportR instance
+#' @param id id of main heatmap data from hash_vars
+#' @param supp_factors Data frame describing supplementary factors
+#' @param MFA A boolean. Determines how certain elements are retrieved from
+#' hash_vars
+#'   * `TRUE` : Consult type to retrieve either MCA or MFA data
+#'   * `FALSE` (the default): Retrieve specified ID from "an_name" item in
+#'                            hash_vars
+#' @param type Whether to retrieve PCA or MCA data from MFA results. Only used
+#' when `MFA` is set to `TRUE`
+#' @returns All the data needed for CanvasXpress to build the heatmap
+
+prepare_multivar_heatmap <- function(hash_vars, id, supp_factors, MFA = FALSE, type = NULL) {
+  if(isFALSE(MFA)) {
+    data <- hash_vars[[hash_vars$an_name]][[id]]
+    raw_tree <- hash_vars[[hash_vars$an_name]]$facto_hcpc$call$t$tree
+  } else {
+    if(type == "pca") {
+      element <- "norm_expression_data"
+    } else {
+      element <- "raw_mca_data"
+    }
+    data <- hash_vars[[id]][[element]]
+    raw_tree <- hash_vars$mfa$facto_hcpc$call$t$tree
+  }
+  if(is.null(raw_tree))
+  supp_dims <- paste0("dims_", supp_factors)
+  clust_data <- hash_vars[[hash_vars$an_name]]$facto_hcpc$data.clust[, "clust", drop = FALSE]
+  if(any(is.factor(data))) { # So that actual values are used in the heatmap 
+    row_names <- rownames(data) # instead of level codes
+    data <- data.frame(lapply(data, function(factor) {
+      return(as.numeric(levels(factor))[factor])
+      }
+    ))
+    rownames(data) <- row_names
+  }
+  hcpc_tree <- ape::write.tree(ape::as.phylo(raw_tree))
+  if(length(supp_factors) > 0) {
+    supp_dims <- paste0("dims_", supp_factors)
+    dim_overlays <- vector(mode = "list", length = length(supp_dims))
+    names(supp_factors) <- names(supp_dims) <- names(dim_overlays) <- supp_factors
+    for(dim in names(supp_dims)) {
+      dim_data <- hash_vars[[supp_dims[dim]]]
+      dim_data <- dim_data[, c("names", supp_factors[dim])]
+      dim_order <- match(dim_data$names, rownames(data))
+      dim_data <- dim_data[dim_order, , drop = FALSE]
+      dim_overlays[[dim]] <- dim_data[[supp_factors[dim]]]
+    }
+  } else {
+    dim_overlays <- NULL
+  }
+  clust_order <- match(rownames(clust_data), rownames(data))
+  clust_data <- clust_data[clust_order, ]
+  dim_overlays <- c(dim_overlays, list(clust = clust_data))
+  res <- list(data = data, hcpc_tree = hcpc_tree, dim_overlays = dim_overlays)
+  return(res)
 }

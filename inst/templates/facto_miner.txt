@@ -120,8 +120,8 @@ plot_mfa_quali <- function(mfa_data) {
 	ggplot2::theme(legend.position = "bottom")
 }
 
-plot_mfa_quanti <- function(mfa_data) {
-	factoextra::fviz_mfa_var(mfa_data, choice = "quanti.var",palette = "jco",
+plot_mfa_quanti <- function(mfa_data) { # This is only applicable to active quantitative variables
+	factoextra::fviz_mfa_var(mfa_data, choice = "quanti.var", palette = "jco",
   		col.var.sup = "violet", repel = TRUE,select.var = list(name=plotter$hash_vars$numeric_factors))+ 
 	ggplot2::theme(legend.position = "bottom")
 }
@@ -143,20 +143,21 @@ colnames(dims)[colnames(dims) %in% inertia$names] <- inertia$text[match(colnames
 dims$names <- rownames(dims)
 rownames(dims) <- NULL
 
-if (!is.null(plotter$hash_vars$string_factors)) {
+plotter$hash_vars$supp_factors <- c(plotter$hash_vars$string_factors, plotter$hash_vars$numeric_factors)
 
-	quali_sup <- plotter$hash_vars$facto_multi_res$call$X[,plotter$hash_vars$string_factors, drop = F]
-	quali_names <- as.list(colnames(quali_sup))
-	names(quali_names) <- paste("dims",colnames(quali_sup), sep = "_")
-	quali_sup$names <- rownames(quali_sup)
-	all_dims <- lapply(quali_names, function(var) {
+if (!is.null(plotter$hash_vars$supp_factors)) {
 
-		curr_dims <- merge(dims, quali_sup[,c("names",var)], by = "names")
+	supp_items <- plotter$hash_vars$facto_multi_res$call$X[,plotter$hash_vars$supp_factors, drop = F]
+	supp_names <- as.list(colnames(supp_items))
+	names(supp_names) <- paste("dims",colnames(supp_items), sep = "_")
+	supp_items$names <- rownames(supp_items)
+	all_dims <- lapply(supp_names, function(var) {
+
+		curr_dims <- merge(dims, supp_items[,c("names",var)], by = "names")
 
 	})
 	for (name_var in names(all_dims)){
 		plotter$hash_vars[[name_var]] <- all_dims[[name_var]]
-
 	}
 }
 
@@ -282,7 +283,7 @@ end.rcode-->
 end.rcode-->
 
 
-<!--begin.rcode {{called_from}}_main_pca, echo = FALSE, warning =FALSE, message=FALSE, results = 'asis', eval = plotter$hash_vars$multivar_type %in% c("pca", "mca") 
+<!--begin.rcode {{called_from}}_main_pca, echo = FALSE, warning =FALSE, message=FALSE, results = 'asis', eval = plotter$hash_vars$multivar_type %in% c("pca", "mca")
 	
 	cat(plotter$create_title("<b>Sample coordinates</b>", "main_pc", 
 		hlevel = plotter$hash_vars$last_title + 2))
@@ -370,12 +371,12 @@ end.rcode-->
 	plotter$hash_vars$dim_comparison_counter <- plotter$hash_vars$dim_comparison_counter + 1
 	t_id_counter <- paste0("dim_compare_", plotter$hash_vars$dim_comparison_counter)
 
-	compare_content <- vector(mode = "list", length = length(unlist(quali_names)) + 1)
-	names(compare_content) <- c("paragraph", unlist(quali_names))
+	compare_content <- vector(mode = "list", length = length(unlist(supp_names)) + 1)
+	names(compare_content) <- c("paragraph", unlist(supp_names))
 	compare_content[1] <- "<p>This plot compare the position of samples and their distribution in the significant PCs. 
 		The color differenciate between the control (red) and treat (blue) samples</p>"
 	dim_to_keep <- plotter$hash_vars$dim_to_keep 
-	for (cual_var in unlist(quali_names)) {
+	for (cual_var in unlist(supp_names)) {
 		compare_content[cual_var] <- plotter$static_plot_main(id = paste("dims", cual_var, sep = "_"), custom_format = TRUE ,resizable = TRUE, plot_type = "print", plotting_function = pairs_plot_pca)
 	}
 	compare_content <- paste(compare_content, collapse = "\n")
@@ -487,7 +488,7 @@ end.rcode-->
 
 end.rcode-->
 
-<!--begin.rcode {{called_from}}_mfa_quanti, echo = FALSE, warning =FALSE, message=FALSE, results = 'asis', eval = plotter$hash_vars$multivar_type == "mfa" && !is.null(plotter$hash_vars$numeric_factors)
+<!--begin.rcode {{called_from}}_mfa_quanti, echo = FALSE, warning =FALSE, message=FALSE, results = 'asis', eval = plotter$hash_vars$multivar_type == "mfa" & !is.null(plotter$hash_vars$numeric_factors) & "pca" %in% names(plotter$hash_vars$act_groups)
 	
 	cat(plotter$create_title("<b>Quantitative variables coordinates</b>", "main_quali_mfa", 
 			hlevel = plotter$hash_vars$last_title + 2))
@@ -496,7 +497,7 @@ end.rcode-->
 		The samples are represented in black and the quantitative variables are represented by a dashed blue arrow<br>")
 
 	cat(plotter$static_plot_main(id = "facto_multi_res",custom_format = TRUE ,resizable = TRUE, width = 20,  height = 20, 
-								 size_unit = "cm",plotting_function = plot_mfa_quanti))
+								 size_unit = "cm", plotting_function = plot_mfa_quanti))
 
 end.rcode-->
 
@@ -571,96 +572,56 @@ end.rcode-->
 	} else block_name <- plotter$hash_vars$multivar_type
 	title <- paste0("<b>Heatmap of ", block_name, "</b>")
 	cat(plotter$create_title(title, paste0(plotter$hash_vars$an_name, "_heatmap"), hlevel = plotter$hash_vars$last_title + 2))
-	cat("This heatmaps represents the value for each category of ", block_name, "and each sample<br>")
+	cat("This heatmap represents the value for each category of ", block_name, "and each sample<br>")
 	if(plotter$hash_vars$an_type == "pca") {
 		id <- "norm_expression_data"
 		MaxX <- NULL
 	} else if(plotter$hash_vars$an_type == "mca") {
 		id <- "raw_mca_data"
-		MaxX <- 10
+		MaxX <- 10 # This should be configurable by the user, perhaps use 10 as a default or deduce a proper default from data
 	}
-	plotter$hash_vars[[id]] <- plotter$hash_vars[[plotter$hash_vars$an_name]][[id]]
-	raw_tree <- plotter$hash_vars[[plotter$hash_vars$an_name]]$facto_hcpc$call$t$tree
-	hcpc_tree <- ape::write.tree(ape::as.phylo(raw_tree))
 	supp_factors <- c(plotter$hash_vars$string_factors, plotter$hash_vars$numeric_factors)
-	supp_dims <- paste0("dims_", supp_factors)
-	dim_overlays <- vector(mode = "list", length = length(supp_dims))
-	names(supp_factors) <- names(supp_dims) <- names(dim_overlays) <- supp_factors
-	for(dim in names(supp_dims)) {
-		dim_data <- plotter$hash_vars[[supp_dims[dim]]]
-		dim_data <- dim_data[, c("names", supp_factors[dim])]
-		dim_order <- match(dim_data$names, rownames(plotter$hash_vars[[id]]))
-		dim_data <- dim_data[dim_order, , drop = FALSE]
-		dim_overlays[[dim]] <- dim_data[[supp_factors[dim]]]
-	}
-	clust_data <- plotter$hash_vars[[plotter$hash_vars$an_name]]$facto_hcpc$data.clust[, "clust", drop = FALSE]
-	clust_order <- match(rownames(clust_data), rownames(plotter$hash_vars[[id]]))
-	clust_data <- clust_data[clust_order, ]
-	dim_overlays <- c(dim_overlays, list(clust = clust_data))
+	multivar_heat_data <- prepare_multivar_heatmap(plotter$hash_vars, id, supp_factors)
+	plotter$hash_vars[[id]] <- multivar_heat_data$data
+	
 	cat(plotter$prettify_div(plotter$heatmap(list(id = id, title = paste0(plotter$hash_vars$multivar_type, " heatmap"),
-		header = NULL, text = FALSE, row_names = NULL, tree = hcpc_tree, inject_var_attr = dim_overlays, 
-		config = list(varOverlays = names(dim_overlays)), transpose = FALSE, xAxisTitle = "Values", setMaxX = MaxX)), preset = "magic"))
+		header = NULL, text = FALSE, row_names = NULL, tree = multivar_heat_data$hcpc_tree, inject_var_attr = multivar_heat_data$dim_overlays,
+		config = list(varOverlays = names(multivar_heat_data$dim_overlays)), transpose = FALSE, xAxisTitle = "Values", setMaxX = MaxX)),
+		preset = "magic"))
 
 end.rcode-->
 
 <!--begin.rcode {{called_from}}_MFA_heatmaps , echo = FALSE, warning =FALSE, message=FALSE, results = 'asis', eval = plotter$hash_vars$an_type == "mfa"
-	raw_tree <- plotter$hash_vars$mfa$facto_hcpc$call$t$tree
-	hcpc_tree <- ape::write.tree(ape::as.phylo(raw_tree))
 	pca_layers <- which(names(plotter$hash_vars$act_groups) == "pca")
 	mca_layers <- which(names(plotter$hash_vars$act_groups) == "mca")
 	cat(plotter$create_title("Heatmaps of active quantitative factors as clustered by MFA", "MFA_quant_heatmaps",
 		hlevel = plotter$hash_vars$last_title + 2))
+	supp_factors <- c(plotter$hash_vars$string_factors, plotter$hash_vars$numeric_factors)
 	for(layer in pca_layers) {
-		name <- plotter$hash_vars$act_groups[layer]
-		data <- plotter$hash_vars[[name]]$norm_expression_data
-		supp_factors <- c(plotter$hash_vars$string_factors, plotter$hash_vars$numeric_factors)
-		supp_dims <- paste0("dims_", supp_factors)
-		dim_overlays <- vector(mode = "list", length = length(supp_dims))
-		names(supp_factors) <- names(supp_dims) <- names(dim_overlays) <- supp_factors
-		for(dim in names(supp_dims)) {
-			dim_data <- plotter$hash_vars[[supp_dims[dim]]]
-			dim_data <- dim_data[, c("names", supp_factors[dim])]
-			dim_order <- match(dim_data$names, rownames(data))
-			dim_data <- dim_data[dim_order, , drop = FALSE]
-			dim_overlays[[dim]] <- dim_data[[supp_factors[dim]]]
-		}
-		block_name <- paste0("layer ", name)
+		block_name <- paste0("layer ", plotter$hash_vars$act_groups[layer])
 		title <- paste0("<b> MFA heatmap of ", block_name, "</b>")
-		cat(plotter$create_title(title, paste0(name, "MFA_heatmap"), hlevel = plotter$hash_vars$last_title + 3))
-		clust_data <- plotter$hash_vars$mfa$facto_hcpc$data.clust[, "clust", drop = FALSE]
-		clust_order <- match(rownames(clust_data), rownames(data))
-		clust_data <- clust_data[clust_order, ]
-		dim_overlays <- c(dim_overlays, list(clust = clust_data))
-		plotter$hash_vars$mfa_heatmap <- data
+		multivar_heat_data <- prepare_multivar_heatmap(plotter$hash_vars, plotter$hash_vars$act_groups[layer], supp_factors, MFA = TRUE, type = "pca")
+		plotter$hash_vars$mfa_heatmap <- multivar_heat_data$data
+
+		cat(plotter$create_title(title, paste0(plotter$hash_vars$act_groups[layer], "MFA_heatmap"), hlevel = plotter$hash_vars$last_title + 3))
+
 		cat(plotter$prettify_div(plotter$heatmap(list(id = "mfa_heatmap", title = paste0(plotter$hash_vars$multivar_type, " heatmap"),
-			header = NULL, text = FALSE, row_names = NULL, tree = hcpc_tree, inject_var_attr = dim_overlays, 
-			config = list(varOverlays = names(dim_overlays)), transpose = FALSE, xAxisTitle = "Values", setMaxX = NULL)), preset = "magic"))
+			header = NULL, text = FALSE, row_names = NULL, tree = multivar_heat_data$hcpc_tree, inject_var_attr = multivar_heat_data$dim_overlays, 
+			config = list(varOverlays = names(multivar_heat_data$dim_overlays)), transpose = FALSE, xAxisTitle = "Values", setMaxX = NULL)),
+		preset = "magic"))
 	}
+
 	for(layer in mca_layers) {
-		name <- plotter$hash_vars$act_groups[layer]
-		data <- plotter$hash_vars[[name]]$raw_mca_data
-		supp_factors <- c(plotter$hash_vars$string_factors, plotter$hash_vars$numeric_factors)
-		supp_dims <- paste0("dims_", supp_factors)
-		dim_overlays <- vector(mode = "list", length = length(supp_dims))
-		names(supp_factors) <- names(supp_dims) <- names(dim_overlays) <- supp_factors
-		for(dim in names(supp_dims)) {
-			dim_data <- plotter$hash_vars[[supp_dims[dim]]]
-			dim_data <- dim_data[, c("names", supp_factors[dim])]
-			dim_order <- match(dim_data$names, rownames(data))
-			dim_data <- dim_data[dim_order, , drop = FALSE]
-			dim_overlays[[dim]] <- dim_data[[supp_factors[dim]]]
-		}
-		block_name <- paste0("layer ", name)
+		block_name <- paste0("layer ", plotter$hash_vars$act_groups[layer])
 		title <- paste0("<b> MFA heatmap of ", block_name, "</b>")
-		cat(plotter$create_title(title, paste0(name, "MFA_heatmap"), hlevel = plotter$hash_vars$last_title + 3))
-		clust_data <- plotter$hash_vars$mfa$facto_hcpc$data.clust[, "clust", drop = FALSE]
-		clust_order <- match(rownames(clust_data), rownames(data))
-		clust_data <- clust_data[clust_order, ]
-		dim_overlays <- c(dim_overlays, list(clust = clust_data))
-		plotter$hash_vars$mfa_heatmap <- data
+		multivar_heat_data <- prepare_multivar_heatmap(plotter$hash_vars, plotter$hash_vars$act_groups[layer], supp_factors, MFA = TRUE, type = "mca")
+		plotter$hash_vars$mfa_heatmap <- multivar_heat_data$data
+
+		cat(plotter$create_title(title, paste0(plotter$hash_vars$act_groups[layer], "MFA_heatmap"), hlevel = plotter$hash_vars$last_title + 3))
+		
 		cat(plotter$prettify_div(plotter$heatmap(list(id = "mfa_heatmap", title = paste0(plotter$hash_vars$multivar_type, " heatmap"),
-			header = NULL, text = FALSE, row_names = NULL, tree = hcpc_tree, inject_var_attr = dim_overlays, 
-			config = list(varOverlays = names(dim_overlays)), transpose = FALSE, xAxisTitle = "Values", setMaxX = NULL)), preset = "magic"))
+			header = NULL, text = FALSE, row_names = NULL, tree = multivar_heat_data$hcpc_tree, inject_var_attr = multivar_heat_data$dim_overlays, 
+			config = list(varOverlays = names(multivar_heat_data$dim_overlays)), transpose = FALSE, xAxisTitle = "Values", setMaxX = NULL)), preset = "magic"))
 	}
 
 end.rcode-->

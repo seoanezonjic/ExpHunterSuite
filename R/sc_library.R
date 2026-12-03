@@ -1583,7 +1583,7 @@ annotate_seurat <- function(seu, cell_annotation = NULL, logfc.threshold = 0.1,
 #' @importFrom BiocParallel SerialParam
 #' @param fine.tune A boolean.
 #'   * `TRUE` (the default): Fine-tune statistical model built for transfer.
-#'   * `FALSE`: Do not perform fine-tuning..
+#'   * `FALSE`: Do not perform fine-tuning.
 #' @param assay Seurat object assay to use for annotation. Default "RNA".
 #' @returns A seurat object with a new sketched assay.
 #' @examples
