@@ -73,7 +73,7 @@ names(input_tables) <- gsub("\\..*", "", basename(input_files))
 act_des <- parse_multivar_input(opt$act_des)
 colnames(act_des) <- act_des[1,]
 act_qual <- names(act_des)[act_des["type", ] == "n"]
-for(table in act_qual) {
+for(table in act_qual) { # Disabling this has a very high chance of breaking everything (irlba error)
   input_tables[[table]] <- data.frame(lapply(input_tables[[table]], as.factor),
                                   row.names = rownames(input_tables[[table]]))
 }
@@ -89,7 +89,7 @@ if (!is.null(opt$supp_desc)){
   supp_desc <- parse_multivar_input(opt$supp_desc)
   supp_tables <- process_supp_files_ind(input_tables, supp_desc)
   qual_supp_tables <- input_tables[names(supp_tables$supp_str_files)]
-  for(table in names(qual_supp_tables)) {
+  for(table in names(qual_supp_tables)) { # Disabling this has a very high chance of breaking everything (irlba error)
     input_tables[[table]] <- data.frame(lapply(qual_supp_tables[[table]],
                     as.factor), row.names = rownames(qual_supp_tables[[table]]))
   }
@@ -134,5 +134,6 @@ if (!is.null(list_multi_res$mfa)) {
 }
 
 names(list_multi_res$act_groups) <- ifelse(act_des["type",] == "n", "mca","pca")
+
 render_multivar_report(multivar_res = list_multi_res, output_files = opt$output_files, opt = opt,
                     template_folder = template_folder,  string_factors = string_factors, numeric_factors = numeric_factors)
