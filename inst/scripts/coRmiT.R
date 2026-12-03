@@ -82,9 +82,9 @@ option_list <- list(
     optparse::make_option(c("-T", "--translate_ensembl"), type = "logical", 
         default = FALSE, action = "store_true",
         help = 'Translate mRNA Ensembl ID to ENTREZ ID and GENESYMBOL and include the translation in output.'),
-     optparse::make_option(c("--save_temp"), type = "logical", 
+     optparse::make_option(c("--save_cache"), type = "logical", 
         default = FALSE, action = "store_true",
-        help = 'Activate to store results in temporal file'),
+        help = 'Activate to store results in a .RData file'),
     optparse::make_option(c("--compare_pred_scores"), type = "logical", 
         default = FALSE, action = "store_true",
         help = 'Compute predition scores comparison. Default=%default'),
@@ -157,8 +157,8 @@ if (!file.exists(multimir_db))
 
 check_and_create_dir(opt$output_files)
 
-temp_file <- file.path(normalizePath(opt$output_files), "../temp.RData")
-exec_cormit <- !(opt$save_temp && file.exists(temp_file)) 
+cache_results <- file.path(normalizePath(opt$output_files), "../cache_results.RData")
+exec_cormit <- !(opt$save_cache && file.exists(cache_results)) 
 if (exec_cormit){
     miRNA_cor_results <- coRmiT( 
         RNAseq_folder=opt$RNAseq_folder,
@@ -193,11 +193,11 @@ if (exec_cormit){
 
     miRNA_cor_results$weighted_c_table <- NULL
 
-    if (opt$save_temp)
-        save(miRNA_cor_results, file = temp_file)
+    if (opt$save_cache)
+        save(miRNA_cor_results, file = cache_results)
 
 } else {
-    load(temp_file)
+    load(cache_results)
 }
 
 write.table(miRNA_cor_results$cont_tables, 

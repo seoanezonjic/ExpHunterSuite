@@ -31,7 +31,7 @@ get_test_rank <- function(cv_cont_table){
 option_list <- list(
     optparse::make_option(c("-i", "--input_cormit"), type="character", 
         default="",
-        help="coRmit folder. Note that this script needs an execution of comit coRmiT with '--save_temp' option activated."),
+        help="coRmit folder. Note that this script needs an execution of comit coRmiT with '--save_cache' option activated."),
     optparse::make_option(c("-s", "--test_size"), type="double", 
         help="Proportion of input taken as test. Default=%default",
         default=0.25),
@@ -69,7 +69,7 @@ if( Sys.getenv('DEGHUNTER_MODE') == 'DEVELOPMENT' ){
 
 
 
-cormit_path <- file.path(opt$input_cormit, "temp.RData")
+cormit_path <- file.path(opt$input_cormit, "cache_results.RData")
 load(cormit_path)
 
 p_val_cutoff <- 0.05

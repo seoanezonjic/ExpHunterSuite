@@ -5,8 +5,8 @@
 #' @param gene_attribute_file file to map genes to attributes e.g. fold change
 #' @param org_db org_db object
 #' @param gene_keytype ID used in the input file
-#' @param temp_file enrichments will be read from this file if it exists, written to it if it doesnt
-#' @param force if true, to run enrichments even if the temp_file exists
+#' @param cache_results enrichments will be read from this file if it exists, written to it if it doesnt
+#' @param force if true, to run enrichments even if the cache_results exists
 #' @param all_funsys list of GOs/dbs to use for enrichment analysis
 #' @param task_size number of elements per packages used
 #' @param workers cores to be used if parallel features are going to be used
@@ -23,7 +23,7 @@ main_clusters_to_enrichment <- function(
   gene_attribute_file = NULL,
   org_db = NULL,
   gene_keytype ="ENTREZID",
-  temp_file = "enr_tmp.RData",
+  cache_results = "cache_results.RData",
   force = FALSE,
   all_funsys = c("BP","MF","CC"),
   task_size = 1,
@@ -44,7 +44,7 @@ main_clusters_to_enrichment <- function(
     gene_attribute_name <-  gene_attributes_object[["gene_attribute_name"]]
   }
 
-  if (!file.exists(temp_file) || force) {
+  if (!file.exists(cache_results) || force) {
     cluster_genes <- read.table(input_file, header=FALSE, sep="\t")
     cluster_genes_list <- strsplit(cluster_genes[,2], ",")
     names(cluster_genes_list) <- cluster_genes[,1]
@@ -68,10 +68,10 @@ main_clusters_to_enrichment <- function(
                                   readable = readable)
 
 
-    save(enrichments_ORA, file = temp_file)
+    save(enrichments_ORA, file = cache_results)
 
   } else {
-    load(temp_file)
+    load(cache_results)
   }
   return(list(enrichments_ORA=enrichments_ORA, 
     gene_attributes=gene_attributes, 

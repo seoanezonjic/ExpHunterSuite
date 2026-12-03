@@ -17,7 +17,7 @@ option_list <- list(
   optparse::make_option(c("-t", "--task_size"), type="integer", default=1,
                         help="number of clusters per task. Default=%default"),
   optparse::make_option(c("-F", "--force"), type="logical", default=FALSE, action = "store_true",
-                         help="Ignore temporal files"),
+                         help="Ignore .RData file"),
   optparse::make_option(c("-f", "--funsys"), type="character", default="BP,MF,CC,KEGG,Reactome", 
                         help="Funsys to execute: MF => GO Molecular Function, BP => GO Biological Process, CC => GO Celular Component, 
                         KEGG => KEGG, Reactome => Reactome, DO => Disease Ontology, DGN => DisGeNET. Default=%default"),
@@ -110,8 +110,8 @@ if (is.na(output_path)){
 }
 dir.create(output_path)
 output_path <- normalizePath(output_path)
-temp_file <- file.path(output_path, "enr_tmp.RData")
-if(isFALSE(opt$force) & file.exists(temp_file)) {
+cache_results <- file.path(output_path, "cache_results.RData")
+if(isFALSE(opt$force) & file.exists(cache_results)) {
   warning(crayon::red$bold("LOADING TEMPORAL FILES, RESCUING ANALYSIS"))
 }
 all_funsys <- unlist(strsplit(opt$funsys, ","))
@@ -161,7 +161,7 @@ if("KEGG" %in% all_funsys) {
 
 ################################### MAIN ##
 ce_list <- main_clusters_to_enrichment(input_file = opt$input_file, gene_attribute_file = opt$gene_attribute_file,
-  org_db = org_db, gene_keytype = opt$gene_keytype, temp_file = temp_file, force = opt$force, all_funsys = all_funsys,
+  org_db = org_db, gene_keytype = opt$gene_keytype, cache_results = cache_results, force = opt$force, all_funsys = all_funsys,
   task_size = opt$task_size, current_organism_info = current_organism_info, workers = opt$workers, pvalcutoff = opt$pvalcutoff,
   qvalcutoff = opt$qvalcutoff, all_custom_gmt = all_custom_gmt, kegg_data_file = kegg_data_file, universe = universe,
   readable = readable)
