@@ -76,12 +76,14 @@ end.rcode-->
 
 <!--begin.rcode  "{{funsys}}_compareCluster", echo=TRUE, results='asis', message=FALSE, echo=FALSE
 	default_width <- set_default_width(enrich_obj = plotter$hash_vars$enrich_obj, showCategory = n_category)
-	cat(plotter$create_title(paste0("<strong> ", funsys, " Over Representation Analysis </strong>"), id = "ORA_title", hlevel = 2, indexable = TRUE, clickable = TRUE, t_id = "ORA_click_id",
+	ora_click_id <- paste0("ORA_click_id_", funsys)
+	ora_title_id <- paste0("ORA_title_", funsys)
+	cat(plotter$create_title(paste0("<strong> ", funsys, " Over Representation Analysis </strong>"), id = ora_title_id, hlevel = 2, indexable = TRUE, clickable = TRUE, t_id = ora_click_id,
 		clickable_text = ""))
 	cat("<p>The ORA method takes a group of significative DEGs (only DEGs, upregulated DEGs or downregulated DEGs) and performs a hypergeometric test for each term of the selected functional category.</p>")
 
 	ORA_table_code <- plotter$table(list(id = "enrich_df", header = NULL, row_names = NULL, styled = "dt", table_rownames = FALSE, text = "dynamic"))
-	cat(plotter$create_collapsable_container(id = "ORA_click_id", html_code = ORA_table_code))
+	cat(plotter$create_collapsable_container(id = ora_click_id, html_code = ORA_table_code))
 
 	cat("<p><strong>Dotplot</strong></p>",
 	        "<p>The most highly signficant categories in descending in categories of gene ratio, defined as the proportion of significant genes that are found in the functional category.
